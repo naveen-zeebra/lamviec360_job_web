@@ -4,4 +4,5 @@ node_modules/
 /out/
 .env*.local
 npm-debug.log*
+.pnpm-debug.log*
 .next-build/
