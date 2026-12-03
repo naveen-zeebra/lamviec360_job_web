@@ -3,8 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import Header from "../../../components/layout/Header";
-import Footer from "../../../components/layout/Footer";
+import EditorialAuthShell from "../../../components/auth/EditorialAuthShell";
+import { EMPLOYER_URL } from "../../../lib/api/client";
 import Icon from "../../../components/ds/Icon";
 import { Button, Input } from "../../../components/ds";
 import { useLang, t } from "../../../utils/lang";
@@ -70,230 +70,153 @@ export default function ForgotPasswordClient() {
   });
 
   return (
-    <>
-      <Header lang={lang} setLang={setLang} app="seeker" />
-      <main className="lv-simple-auth">
-        <div className="lv-simple-card">
-          {sent ? (
-            <>
-              <div className="lv-simple-icon">
-                <Icon name="mail-check" size={28} />
-              </div>
-              <div>
-                <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, marginBottom: 8 }}>
-                  {t(lang, "Check your email")}
-                </h1>
-                <p style={{ color: "var(--text-secondary)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-                  {t(lang, "A password reset link has been sent to")} <strong>{submittedEmail}</strong>. {t(lang, "The link is valid for 60 minutes.")}
-                </p>
-                {remainingAttempts !== null && (
-                  <div
-                    style={{
-                      marginTop: 12,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      padding: "6px 12px",
-                      borderRadius: 9999,
-                      backgroundColor: remainingAttempts > 0 ? "#f0fdf4" : "#fef2f2",
-                      border: `1px solid ${remainingAttempts > 0 ? "#bbf7d0" : "#fecaca"}`,
-                      color: remainingAttempts > 0 ? "#166534" : "#991b1b",
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    <Icon name={remainingAttempts > 0 ? "clock" : "alert-circle"} size={14} />
-                    <span>
-                      {t(lang, "Daily reset requests remaining")}: {remainingAttempts} / 3 (LV-BR-0034)
-                    </span>
-                  </div>
-                )}
-              </div>
-              <Link href={`/reset-password?email=${encodeURIComponent(submittedEmail)}`}>
-                <Button variant="primary" size="lg" style={{ width: "100%", justifyContent: "center" }}>
-                  {t(lang, "Continue (open reset link)")}
-                </Button>
-              </Link>
-              <div style={{ textAlign: "center", marginTop: 8 }}>
-                {remainingAttempts === 0 ? (
-                  <p style={{ color: "var(--text-secondary)", fontSize: "var(--text-xs)", margin: 0 }}>
-                    {t(
-                      lang,
-                      "You have reached the maximum 3 reset requests for today (LV-BR-0034). Please check your inbox or try again in 24 hours."
-                    )}
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSent(false);
-                      setErrorInfo(null);
-                      formik.setStatus(null);
-                    }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--blue-600)",
-                      cursor: "pointer",
-                      fontSize: "var(--text-sm)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t(lang, "Didn't receive the email? Try again")}
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="lv-simple-icon">
-                <Icon name="key-round" size={28} />
-              </div>
-              <div>
-                <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, marginBottom: 8 }}>
-                  {t(lang, "Forgot your password?")}
-                </h1>
-                <p style={{ color: "var(--text-secondary)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-                  {t(lang, "Enter your email and we'll send you a link to reset it.")}
-                </p>
-              </div>
-              <form onSubmit={formik.handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div>
-                  <Input
-                    id="email"
-                    name="email"
-                    label={t(lang, "Email")}
-                    type="email"
-                    value={formik.values.email}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={formik.touched.email && formik.errors.email}
-                    placeholder="name@example.com"
-                  />
-                </div>
+    <EditorialAuthShell
+      lang={lang}
+      setLang={setLang}
+      app="seeker"
+      asideTitle={t(lang, "Account Recovery")}
+      asideText={t(lang, "We'll send a one-time 6-digit reset code to your registered candidate email.")}
+      bullets={[
+        t(lang, "Reset codes stay valid for 15 minutes."),
+        t(lang, "For security, up to 3 attempts are permitted per window."),
+      ]}
+      asideLinkHref="/login"
+      asideLinkLabel={t(lang, "Back to Login")}
+    >
+      {sent ? (
+        <>
+          <h1>{t(lang, "Check your email")}</h1>
+          <p className="auth__lead">
+            {t(lang, "A password reset link has been sent to")} <strong>{submittedEmail}</strong>.{" "}
+            {t(lang, "The link is valid for 60 minutes.")}
+          </p>
 
-                {errorInfo?.type === "NOT_FOUND" ? (
-                  <div
-                    style={{
-                      backgroundColor: "#fef2f2",
-                      border: "1px solid #fecaca",
-                      borderRadius: 8,
-                      padding: "12px 14px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 8,
-                    }}
-                    role="alert"
-                  >
-                    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-                      <Icon name="alert-circle" size={18} style={{ color: "#dc2626", flexShrink: 0, marginTop: 2 }} />
-                      <div style={{ color: "#991b1b", fontSize: 13, lineHeight: 1.4 }}>
-                        <strong>{t(lang, "No account found")}</strong>: {errorInfo.message}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/register?email=${encodeURIComponent(errorInfo.email)}`}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 6,
-                        padding: "8px 14px",
-                        backgroundColor: "#dc2626",
-                        color: "#ffffff",
-                        borderRadius: 6,
-                        fontSize: 13,
-                        fontWeight: 600,
-                        textDecoration: "none",
-                        width: "fit-content",
-                        marginTop: 2,
-                      }}
-                    >
-                      <span>{t(lang, "Create an account with this email")}</span>
-                      <Icon name="arrow-right" size={14} />
-                    </Link>
-                  </div>
-                ) : errorInfo?.type === "RATE_LIMITED" ? (
-                  <div
-                    style={{
-                      backgroundColor: "#fffbeb",
-                      border: "1px solid #fde68a",
-                      borderRadius: 8,
-                      padding: "12px 14px",
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 8,
-                    }}
-                    role="alert"
-                  >
-                    <Icon name="clock" size={18} style={{ color: "#d97706", flexShrink: 0, marginTop: 2 }} />
-                    <div style={{ color: "#92400e", fontSize: 13, lineHeight: 1.4 }}>
-                      <strong>{t(lang, "Limit Reached (LV-BR-0034)")}</strong>: {errorInfo.message}
-                    </div>
-                  </div>
-                ) : errorInfo?.type === "ROLE_MISMATCH" ? (
-                  <div
-                    style={{
-                      backgroundColor: "#eff6ff",
-                      border: "1px solid #bfdbfe",
-                      borderRadius: 8,
-                      padding: "12px 14px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 8,
-                    }}
-                    role="alert"
-                  >
-                    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-                      <Icon name="info" size={18} style={{ color: "#2563eb", flexShrink: 0, marginTop: 2 }} />
-                      <div style={{ color: "#1e40af", fontSize: 13, lineHeight: 1.4 }}>
-                        {errorInfo.message}
-                      </div>
-                    </div>
-                    <a
-                      href="http://localhost:3002/forgot-password"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        color: "#1d4ed8",
-                        fontSize: 13,
-                        fontWeight: 600,
-                      }}
-                    >
-                      <span>{t(lang, "Go to Employer Portal")}</span>
-                      <Icon name="external-link" size={14} />
-                    </a>
-                  </div>
-                ) : formik.status ? (
-                  <p className="lv-error" role="alert" style={{ color: "#dc2626", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Icon name="alert-circle" size={16} />
-                    <span>{formik.status}</span>
-                  </p>
-                ) : null}
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  disabled={formik.isSubmitting}
-                  style={{ width: "100%", justifyContent: "center" }}
-                >
-                  {formik.isSubmitting ? t(lang, "Sending...") : t(lang, "Send Reset Link")}
-                </Button>
-              </form>
-            </>
+          {remainingAttempts !== null && (
+            <div
+              className={remainingAttempts > 0 ? "notice notice--success mt-4" : "notice notice--danger mt-4"}
+            >
+              {t(lang, "Daily reset requests remaining")}: {remainingAttempts} / 3 (LV-BR-0034)
+            </div>
           )}
-          <div style={{ textAlign: "center", fontSize: "var(--text-sm)", marginTop: 12 }}>
-            <Link href="/login" style={{ fontWeight: 600 }}>
-              {t(lang, "Back to Login")}
+
+          <div className="form">
+            <Link
+              href={`/reset-password?email=${encodeURIComponent(submittedEmail)}`}
+              className="button"
+            >
+              {t(lang, "Continue (open reset link)")}
             </Link>
           </div>
-        </div>
-      </main>
-      <Footer lang={lang} setLang={setLang} app="seeker" />
-    </>
+
+          <div className="auth__alt">
+            {remainingAttempts === 0 ? (
+              <p>
+                {t(
+                  lang,
+                  "You have reached the maximum 3 reset requests for today (LV-BR-0034). Please check your inbox or try again in 24 hours."
+                )}
+              </p>
+            ) : (
+              <button
+                type="button"
+                className="text-link"
+                style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
+                onClick={() => {
+                  setSent(false);
+                  setErrorInfo(null);
+                  formik.setStatus(null);
+                }}
+              >
+                {t(lang, "Didn't receive the email? Try again")}
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>{t(lang, "Forgot your password?")}</h1>
+          <p className="auth__lead">
+            {t(lang, "Enter your email and we'll send you a link to reset it.")}
+          </p>
+
+          <form onSubmit={formik.handleSubmit} className="form" noValidate>
+            <div>
+              <div
+                className="field"
+                data-invalid={formik.touched.email && formik.errors.email ? "true" : undefined}
+              >
+                <label htmlFor="email">{t(lang, "Email")}</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={formik.values.email}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="name@example.com"
+                />
+              </div>
+              {formik.touched.email && formik.errors.email && (
+                <p className="field-error" role="alert">
+                  {formik.errors.email}
+                </p>
+              )}
+            </div>
+
+            {errorInfo?.type === "NOT_FOUND" ? (
+              <div className="notice notice--danger" role="alert">
+                <div>
+                  <strong>{t(lang, "No account found")}</strong>: {errorInfo.message}
+                </div>
+                <div className="mt-2">
+                  <Link
+                    href={`/register?email=${encodeURIComponent(errorInfo.email)}`}
+                    className="button button--secondary button--sm"
+                  >
+                    {t(lang, "Create an account with this email")} →
+                  </Link>
+                </div>
+              </div>
+            ) : errorInfo?.type === "RATE_LIMITED" ? (
+              <div className="notice notice--warning" role="alert">
+                <strong>{t(lang, "Limit Reached (LV-BR-0034)")}</strong>: {errorInfo.message}
+              </div>
+            ) : errorInfo?.type === "ROLE_MISMATCH" ? (
+              <div className="notice" role="alert">
+                <div>{errorInfo.message}</div>
+                <div className="mt-2">
+                  <a
+                    href={`${EMPLOYER_URL}/forgot-password`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-link"
+                  >
+                    {t(lang, "Go to Employer Portal")} ↗
+                  </a>
+                </div>
+              </div>
+            ) : formik.status ? (
+              <div className="notice notice--danger" role="alert">
+                {formik.status}
+              </div>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={formik.isSubmitting}
+              className="button"
+            >
+              {formik.isSubmitting ? t(lang, "Sending...") : t(lang, "Send Reset Link")}
+            </button>
+          </form>
+        </>
+      )}
+      <p className="auth__alt">
+        <Link href="/login" className="text-link">
+          {t(lang, "Back to Login")}
+        </Link>
+      </p>
+    </EditorialAuthShell>
   );
 }

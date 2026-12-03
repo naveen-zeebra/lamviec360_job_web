@@ -1,6 +1,7 @@
+"use client";
 import Link from "next/link";
 import Icon from "../ds/Icon";
-import { useLang, t } from "../../utils/lang";
+import { t } from "../../utils/lang";
 
 export default function PageHead({ lang, crumb, title, desc, children, home = "/" }) {
   return (
@@ -13,7 +14,9 @@ export default function PageHead({ lang, crumb, title, desc, children, home = "/
           <Icon name="chevron-right" size={14} />
           <span>{crumb}</span>
         </div>
-        <h1 className="mb-4 max-w-[820px] text-4xl font-extrabold leading-tight tracking-[-0.01em] max-md:text-3xl">{title}</h1>
+        <h1 className="mb-4 max-w-[820px] text-4xl font-extrabold leading-tight tracking-[-0.01em] max-md:text-3xl">
+          {title}
+        </h1>
         {desc && <p className="max-w-[640px] text-md leading-relaxed text-muted">{desc}</p>}
         {children}
       </div>

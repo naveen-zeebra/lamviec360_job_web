@@ -1,11 +1,50 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { fetchActiveHomepageEvents, trackHomepageEventClick } from "../../lib/api/eventsApi";
-import Icon from "../ds/Icon";
+import {
+  fetchActiveHomepageEvents,
+  trackHomepageEventClick,
+} from "../../lib/api/eventsApi";
 import EventDetailsModal from "./EventDetailsModal";
+import { EDITORIAL_COPY, getLangCode, isVietnamese } from "./editorial/copy";
+import { ExternalIcon } from "./editorial/EditorialIcons";
 
-// Seed / fallback events matching the wireframe design
+const CARD_STYLES = [
+  {
+    tone: "navy",
+    shape: "arch",
+    photo: "/images/hero-interview.webp",
+    width: 1536,
+    height: 1024,
+    position: "78% 40%",
+  },
+  {
+    tone: "clay",
+    shape: "circle",
+    photo: "/images/employer-team.webp",
+    width: 1122,
+    height: 1402,
+    position: "60% 38%",
+  },
+  {
+    tone: "navy",
+    shape: "diamond",
+    photo: "/images/hero-interview.webp",
+    width: 1536,
+    height: 1024,
+    position: "20% 50%",
+  },
+  {
+    tone: "clay",
+    shape: "triangle",
+    photo: "/images/employer-team.webp",
+    width: 1122,
+    height: 1402,
+    position: "45% 70%",
+  },
+];
+
+// Fallback events matching the editorial programme design when no live events exist
 const DEFAULT_EVENTS = [
   {
     id: 901,
@@ -17,6 +56,7 @@ const DEFAULT_EVENTS = [
     title_vi: "Hội thảo định hướng nghề nghiệp 2026",
     organizer: "Câu lạc bộ Nhân sự Sông Hồng",
     location: "Hanoi",
+    location_vi: "Hà Nội",
     description:
       "Hội thảo định hướng nghề nghiệp và chiến lược phát triển sự nghiệp cùng chuyên gia nhân sự hàng đầu.",
     description_en:
@@ -34,6 +74,7 @@ const DEFAULT_EVENTS = [
     title_vi: "Chuẩn bị phỏng vấn bằng tiếng Anh",
     organizer: "Mạng lưới Nghề nghiệp Cửu Long",
     location: "Online",
+    location_vi: "Trực tuyến",
     description:
       "Hội thảo trực tuyến hướng dẫn cách trả lời phỏng vấn chuyên nghiệp bằng tiếng Anh.",
     description_en:
@@ -51,6 +92,7 @@ const DEFAULT_EVENTS = [
     title_vi: "Ngày hội việc làm Đà Nẵng",
     organizer: "Hiệp hội Doanh nghiệp Miền Trung",
     location: "Da Nang",
+    location_vi: "Đà Nẵng",
     description:
       "Ngày hội việc làm quy tụ các doanh nghiệp công nghệ, dịch vụ và sản xuất tại Miền Trung.",
     description_en:
@@ -68,6 +110,7 @@ const DEFAULT_EVENTS = [
     title_vi: "Tuyển dụng Gen Z: những điều cần biết",
     organizer: "Diễn đàn Nhân sự Gia Định",
     location: "Ho Chi Minh City",
+    location_vi: "Hồ Chí Minh",
     description:
       "Chia sẻ kinh nghiệm thu hút, tuyển dụng và gắn kết thế hệ nhân sự trẻ Gen Z tại doanh nghiệp.",
     description_en:
@@ -78,24 +121,21 @@ const DEFAULT_EVENTS = [
 ];
 
 export default function MonthlyEventsSection({ lang = "VN" }) {
-  const isVi = lang === "VN" || lang === "VI";
+  const isVi = isVietnamese(lang);
+  const copy = EDITORIAL_COPY[getLangCode(lang)];
   const [events, setEvents] = useState(DEFAULT_EVENTS);
-  const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   useEffect(() => {
     let mounted = true;
     async function loadEvents() {
       try {
-        setLoading(true);
         const data = await fetchActiveHomepageEvents();
         if (mounted && Array.isArray(data) && data.length > 0) {
           setEvents(data);
         }
       } catch (err) {
         console.warn("Failed to load monthly events:", err);
-      } finally {
-        if (mounted) setLoading(false);
       }
     }
 
@@ -105,36 +145,27 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
     };
   }, []);
 
-  const handleEventClick = (e, event) => {
-    e.stopPropagation();
-    if (event.id) {
-      trackHomepageEventClick(event.id);
-    }
-    if (event.cta_url) {
-      if (event.open_in_new_tab !== false) {
-        window.open(event.cta_url, "_blank", "noopener,noreferrer");
-      } else {
-        window.location.href = event.cta_url;
-      }
-    } else {
-      setSelectedEvent(event);
-    }
-  };
-
   const parseDate = (event) => {
     if (event.day && event.month) {
-      return { day: event.day, month: event.month };
+      return {
+        day: Number(event.day),
+        month: isVi ? `Th${event.event_date ? new Date(event.event_date).getMonth() + 1 : 11}` : event.month,
+        dateTime: event.event_date || undefined,
+      };
     }
     if (event.event_date) {
       const d = new Date(event.event_date);
-      if (!isNaN(d.getTime())) {
+      if (!Number.isNaN(d.getTime())) {
         return {
-          day: String(d.getDate()),
-          month: d.toLocaleString("en-US", { month: "short" }),
+          day: d.getDate(),
+          month: isVi
+            ? `Th${d.getMonth() + 1}`
+            : d.toLocaleString("en-US", { month: "short" }),
+          dateTime: event.event_date.slice(0, 10),
         };
       }
     }
-    return { day: "12", month: "Nov" };
+    return { day: 12, month: isVi ? "Th11" : "Nov", dateTime: undefined };
   };
 
   const getCategory = (event) => {
@@ -151,134 +182,122 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
   };
 
   const getTitle = (event) => {
+    if (isVi) return event.title_vi || event.title || event.headline || "";
     return event.title || event.title_vi || event.headline || "";
   };
 
-  const getSubtitle = (event) => {
-    const host = event.organizer || "Câu lạc bộ Nhân sự";
-    const loc = event.location_or_platform || event.location || "";
+  const getOrganizerLine = (event) => {
+    const host = event.organizer || (isVi ? "Câu lạc bộ Nhân sự" : "HR Network");
+    const loc = isVi
+      ? event.location_vi || event.location_or_platform || event.location || ""
+      : event.location_or_platform || event.location || "";
     return loc ? `${host} · ${loc}` : host;
   };
 
-  // Month & Year for Header
   const sampleDate = events[0]?.event_date ? new Date(events[0].event_date) : null;
-  const monthName = sampleDate
-    ? sampleDate.toLocaleString("en-US", { month: "long" })
-    : "November";
-  const monthNum = sampleDate ? sampleDate.getMonth() + 1 : 11;
-  const yearNum = sampleDate ? sampleDate.getFullYear() : 2026;
+  const monthNum = sampleDate && !Number.isNaN(sampleDate.getTime()) ? sampleDate.getMonth() + 1 : 11;
+  const yearNum = sampleDate && !Number.isNaN(sampleDate.getTime()) ? sampleDate.getFullYear() : 2026;
 
-  const headerTitle = isVi
-    ? `Sự kiện tháng ${monthNum} năm ${yearNum}`
-    : `Events in ${monthName} ${yearNum}`;
+  const visibleEvents = events.slice(0, 4);
 
   return (
     <>
-      <section className="py-10 sm:py-14 bg-page border-y border-line">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          {/* Main Card with Brand Accent Top Bar */}
-          <div className="bg-card rounded-xl border border-line shadow-sm border-t-[3px] border-t-brand p-6 sm:p-10 md:p-12 transition-all">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-4 border-b border-line">
-              <div className="flex items-center gap-3 flex-wrap">
-                <h2 className="text-2xl sm:text-3xl font-display font-bold text-ink tracking-tight">
-                  {headerTitle}
-                </h2>
-                <span className="text-xs font-body font-normal text-faint border border-line rounded px-1.5 py-0.5 tracking-wide">
-                  Demo data
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm font-body text-muted sm:text-right">
-                {isVi
-                  ? "Hội thảo, webinar và triển lãm việc làm dành cho người tìm việc và nhà tuyển dụng"
-                  : "Seminars, webinars and exhibitions for job seekers and employers"}
-              </p>
-            </div>
-
-            {/* Event Rows */}
-            <div className="divide-y divide-line">
-              {events.map((event, idx) => {
-                const { day, month } = parseDate(event);
-                const category = getCategory(event);
-                const title = getTitle(event);
-                const subtitle = getSubtitle(event);
-
-                return (
-                  <div
-                    key={event.id || idx}
-                    className="py-5 sm:py-6 flex items-start sm:items-center justify-between gap-4 group"
-                  >
-                    {/* Left: Date & Info */}
-                    <div className="flex items-start sm:items-center gap-5 sm:gap-8 min-w-0 flex-1">
-                      {/* Date Block: Big Display Number + Month */}
-                      <div className="flex items-baseline gap-1.5 w-16 sm:w-20 shrink-0">
-                        <span className="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-none">
-                          {day}
-                        </span>
-                        <span className="font-body text-xs font-semibold text-muted self-baseline uppercase tracking-wide">
-                          {month}
-                        </span>
-                      </div>
-
-                      {/* Content Block */}
-                      <div className="min-w-0 flex-1">
-                        {/* Category Box Tag */}
-                        <div className="mb-1">
-                          <span className="inline-block text-xs font-body font-medium text-muted border border-line-strong rounded px-2 py-0.5 bg-card">
-                            {category}
-                          </span>
-                        </div>
-
-                        {/* Title */}
-                        <h3
-                          onClick={(e) => handleEventClick(e, event)}
-                          className="text-base sm:text-lg font-display font-bold text-ink group-hover:text-brand transition-colors cursor-pointer leading-snug line-clamp-2"
-                        >
-                          {title}
-                        </h3>
-
-                        {/* Subtitle: Organizer · Location */}
-                        <p className="text-xs sm:text-sm font-body text-faint mt-1 line-clamp-1">
-                          {subtitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Right: View details Link */}
-                    <div className="shrink-0 sm:text-right">
-                      <a
-                        href={event.cta_url || "#"}
-                        onClick={(e) => handleEventClick(e, event)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-body font-semibold text-link hover:text-brand-hover transition-colors whitespace-nowrap cursor-pointer group/link"
-                      >
-                        <span>{event.cta_label || event.cta_label_vi || (isVi ? "Xem chi tiết" : "View details")}</span>
-                        <Icon
-                          name="external-link"
-                          size={13}
-                          className="shrink-0 text-muted group-hover/link:text-brand-hover"
-                        />
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Footer Note */}
-            <div className="pt-4 mt-1 border-t border-line">
-              <p className="text-xs font-body text-faint">
-                {isVi
-                  ? "Thông tin chi tiết sự kiện được đăng tải trên trang của đơn vị tổ chức và mở trong tab mới."
-                  : "Event details are on the organizer's own page and open in a new tab."}
-              </p>
-            </div>
+      <section className="events" aria-labelledby="events-heading">
+        <div className="container events__inner">
+          <div className="events__intro editorial-reveal">
+            <p className="kicker">{copy.eventsKicker}</p>
+            <h2 id="events-heading" className="events__title">
+              {copy.eventsHeading(monthNum, yearNum)}
+            </h2>
+            <p className="events__subtitle">{copy.eventsSubtitle}</p>
           </div>
+
+          {visibleEvents.length === 0 ? (
+            <p className="events__empty">{copy.eventsEmpty}</p>
+          ) : (
+            <>
+              <ul className="events__grid">
+                {visibleEvents.map((event, index) => {
+                  const style = CARD_STYLES[index % CARD_STYLES.length];
+                  const { day, month, dateTime } = parseDate(event);
+                  const category = getCategory(event);
+                  const title = getTitle(event);
+                  const organizerLine = getOrganizerLine(event);
+
+                  return (
+                    <li
+                      key={event.id || index}
+                      className={`event event--${style.tone} editorial-reveal`}
+                    >
+                      <div className="event__panel">
+                        <time className="event__date" dateTime={dateTime}>
+                          <span className="event__day">{day}</span>
+                          <span className="event__month">{month}</span>
+                        </time>
+                        <span
+                          className={`event__shape event__shape--${style.shape}`}
+                          aria-hidden="true"
+                        >
+                          <img
+                            src={style.photo}
+                            alt=""
+                            width={style.width}
+                            height={style.height}
+                            style={{ objectPosition: style.position }}
+                          />
+                        </span>
+                      </div>
+
+                      <div className="event__body">
+                        <span className="event__type">{category}</span>
+                        <h3 className="event__title">
+                          {event.cta_url ? (
+                            <a
+                              href={event.cta_url}
+                              target={event.open_in_new_tab !== false ? "_blank" : undefined}
+                              rel={
+                                event.open_in_new_tab !== false
+                                  ? "noopener noreferrer"
+                                  : undefined
+                              }
+                              onClick={() => {
+                                if (event.id) trackHomepageEventClick(event.id);
+                              }}
+                            >
+                              {title}{" "}
+                              <ExternalIcon />
+                              <span className="visually-hidden">
+                                {" "}
+                                {copy.opensNewTab}
+                              </span>
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (event.id) trackHomepageEventClick(event.id);
+                                setSelectedEvent(event);
+                              }}
+                            >
+                              {title}
+                            </button>
+                          )}
+                        </h3>
+                        <p className="event__organizer">{organizerLine}</p>
+                        <span className="event__cta" aria-hidden="true">
+                          {event.cta_label || event.cta_label_vi || copy.viewDetails} →
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="container events__note">{copy.eventsNote}</p>
+            </>
+          )}
         </div>
       </section>
 
-      {/* Fallback Details Modal */}
       <EventDetailsModal
         event={selectedEvent}
         isOpen={Boolean(selectedEvent)}

@@ -4,8 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import Header from "../../../components/layout/Header";
-import Footer from "../../../components/layout/Footer";
+import EditorialAuthShell from "../../../components/auth/EditorialAuthShell";
 import Icon from "../../../components/ds/Icon";
 import { Button, Input } from "../../../components/ds";
 import { useLang, t } from "../../../utils/lang";
@@ -87,142 +86,173 @@ export default function ResetPasswordClient() {
   const s = strength(formik.values.pw);
 
   return (
-    <>
-      <Header lang={lang} setLang={setLang} app="seeker" />
-      <main className="lv-simple-auth">
-        <div className="lv-simple-card">
-          {done ? (
-            <>
-              <div className="lv-simple-icon" style={{ color: "var(--color-success)" }}>
-                <Icon name="check-circle" size={28} />
-              </div>
-              <div>
-                <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, marginBottom: 8 }}>
-                  {t(lang, "Password updated")}
-                </h1>
-                <p style={{ color: "var(--text-secondary)", fontSize: "var(--text-sm)" }}>
-                  {t(lang, "Your password has been reset successfully. Redirecting you to login...")}
-                </p>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="lv-simple-icon">
-                <Icon name="lock" size={28} />
-              </div>
-              <div>
-                <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, marginBottom: 8 }}>
-                  {t(lang, "Set a new password")}
-                </h1>
-                <p style={{ color: "var(--text-secondary)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-                  {t(lang, "Enter your email, reset code or token, and choose a new password.")}
-                </p>
-              </div>
-
-              <form onSubmit={formik.handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div>
-                  <Input
-                    id="email"
-                    name="email"
-                    label={t(lang, "Email address")}
-                    type="email"
-                    value={formik.values.email}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={formik.touched.email && formik.errors.email}
-                    placeholder="name@example.com"
-                  />
-                </div>
-
-                <div>
-                  <Input
-                    id="token"
-                    name="token"
-                    label={t(lang, "Reset Code / Token")}
-                    type="text"
-                    value={formik.values.token}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={formik.touched.token && formik.errors.token}
-                    placeholder={t(lang, "6-digit code or reset token from email")}
-                  />
-                  {urlToken && (
-                    <span style={{ fontSize: 11, color: "var(--color-success)", display: "block", marginTop: 4 }}>
-                      ✓ {t(lang, "Reset token loaded from link")}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <Input
-                    id="pw"
-                    name="pw"
-                    label={t(lang, "New password")}
-                    type="password"
-                    value={formik.values.pw}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={formik.touched.pw && formik.errors.pw}
-                    placeholder="••••••••"
-                  />
-                  {formik.values.pw && (
-                    <div className="lv-pw-strength" style={{ marginTop: 6 }}>
-                      <div className="lv-pw-strength-bars">
-                        {[0, 1, 2].map((i) => (
-                          <span key={i} style={{ background: i <= s ? COLORS[s] : "var(--gray-200)" }} />
-                        ))}
-                      </div>
-                      <span style={{ color: COLORS[s], fontSize: 12 }}>{t(lang, LABELS[s])}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <Input
-                    id="confirm"
-                    name="confirm"
-                    label={t(lang, "Confirm new password")}
-                    type="password"
-                    value={formik.values.confirm}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={formik.touched.confirm && formik.errors.confirm}
-                    placeholder="••••••••"
-                  />
-                </div>
-
-                {formik.status && (
-                  <p className="lv-error" role="alert" style={{ color: "#dc2626", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Icon name="alert-circle" size={16} />
-                    <span>{formik.status}</span>
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  disabled={formik.isSubmitting}
-                  style={{ width: "100%", justifyContent: "center" }}
-                >
-                  {formik.isSubmitting ? t(lang, "Updating Password...") : t(lang, "Update Password")}
-                </Button>
-              </form>
-
-              <div style={{ textAlign: "center", fontSize: "var(--text-sm)", marginTop: 12 }}>
-                <Link href="/forgot-password" style={{ color: "var(--text-secondary)", marginRight: 16 }}>
-                  {t(lang, "Resend reset link")}
-                </Link>
-                <Link href="/login" style={{ fontWeight: 600 }}>
-                  {t(lang, "Back to Login")}
-                </Link>
-              </div>
-            </>
-          )}
+    <EditorialAuthShell
+      lang={lang}
+      setLang={setLang}
+      app="seeker"
+      asideTitle={t(lang, "Set a New Password")}
+      asideText={t(lang, "Use the 6-digit verification code from your inbox or your recovery link.")}
+      bullets={[
+        t(lang, "Combine upper and lower case letters, numbers, and symbols."),
+        t(lang, "Avoid reusing passwords from other services."),
+      ]}
+      asideLinkHref="/login"
+      asideLinkLabel={t(lang, "Back to Login")}
+    >
+      {done ? (
+        <div className="notice notice--success" role="status">
+          <h1>{t(lang, "Password updated")}</h1>
+          <p className="auth__lead">
+            {t(lang, "Your password has been reset successfully. Redirecting you to login...")}
+          </p>
         </div>
-      </main>
-      <Footer lang={lang} setLang={setLang} app="seeker" />
-    </>
+      ) : (
+        <>
+          <h1>{t(lang, "Set a new password")}</h1>
+          <p className="auth__lead">
+            {t(lang, "Enter your email, reset code or token, and choose a new password.")}
+          </p>
+
+          <form onSubmit={formik.handleSubmit} className="form" noValidate>
+            <div>
+              <div
+                className="field"
+                data-invalid={formik.touched.email && formik.errors.email ? "true" : undefined}
+              >
+                <label htmlFor="email">{t(lang, "Email address")}</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={formik.values.email}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="name@example.com"
+                />
+              </div>
+              {formik.touched.email && formik.errors.email && (
+                <p className="field-error" role="alert">
+                  {formik.errors.email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div
+                className="field"
+                data-invalid={formik.touched.token && formik.errors.token ? "true" : undefined}
+              >
+                <label htmlFor="token">{t(lang, "Reset Code / Token")}</label>
+                <input
+                  id="token"
+                  name="token"
+                  type="text"
+                  value={formik.values.token}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder={t(lang, "6-digit code or reset token from email")}
+                />
+              </div>
+              {urlToken && (
+                <p className="field-help" style={{ color: "var(--success)" }}>
+                  ✓ {t(lang, "Reset token loaded from link")}
+                </p>
+              )}
+              {formik.touched.token && formik.errors.token && (
+                <p className="field-error" role="alert">
+                  {formik.errors.token}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div
+                className="field"
+                data-invalid={formik.touched.pw && formik.errors.pw ? "true" : undefined}
+              >
+                <label htmlFor="pw">{t(lang, "New password")}</label>
+                <input
+                  id="pw"
+                  name="pw"
+                  type="password"
+                  autoComplete="new-password"
+                  value={formik.values.pw}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="••••••••"
+                />
+              </div>
+              {formik.values.pw && (
+                <>
+                  <div className="strength" data-level={Math.min(3, Math.max(1, s + 1))} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  <p className="field-help" style={{ color: COLORS[s] }}>
+                    {t(lang, LABELS[s])}
+                  </p>
+                </>
+              )}
+              {formik.touched.pw && formik.errors.pw && (
+                <p className="field-error" role="alert">
+                  {formik.errors.pw}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div
+                className="field"
+                data-invalid={formik.touched.confirm && formik.errors.confirm ? "true" : undefined}
+              >
+                <label htmlFor="confirm">{t(lang, "Confirm new password")}</label>
+                <input
+                  id="confirm"
+                  name="confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  value={formik.values.confirm}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="••••••••"
+                />
+              </div>
+              {formik.touched.confirm && formik.errors.confirm && (
+                <p className="field-error" role="alert">
+                  {formik.errors.confirm}
+                </p>
+              )}
+            </div>
+
+            {formik.status && (
+              <div className="notice notice--danger" role="alert">
+                {formik.status}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={formik.isSubmitting}
+              className="button"
+            >
+              {formik.isSubmitting ? t(lang, "Updating Password...") : t(lang, "Update Password")}
+            </button>
+          </form>
+
+          <p className="auth__alt">
+            <Link href="/forgot-password" className="text-link">
+              {t(lang, "Resend reset link")}
+            </Link>
+            {" · "}
+            <Link href="/login" className="text-link">
+              {t(lang, "Back to Login")}
+            </Link>
+          </p>
+        </>
+      )}
+    </EditorialAuthShell>
   );
 }
 

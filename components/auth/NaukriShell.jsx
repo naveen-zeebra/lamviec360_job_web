@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Icon from "../ds/Icon";
-import Header from "../layout/Header";
-import Footer from "../layout/Footer";
+import { Header, Footer } from "../container";
 
 export default function NaukriShell({ lang, setLang, app, title, bullets, ctaText, ctaHref, children }) {
   return (

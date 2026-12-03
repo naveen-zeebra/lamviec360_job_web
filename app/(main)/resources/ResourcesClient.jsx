@@ -5,9 +5,7 @@ import { Button, Card } from "../../../components/ds";
 import Icon from "../../../components/ds/Icon";
 import Reveal from "../../../components/ds/Reveal";
 import { useLang, t } from "../../../utils/lang";
-import Header from "../../../components/layout/Header";
-import Footer from "../../../components/layout/Footer";
-import PageHead from "../../../components/layout/PageHead";
+import { Header, Footer, PageHead } from "../../../components/container";
 import { RESOURCES } from "../../../lib/data";
 
 export default function ResourcesClient() {

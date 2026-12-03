@@ -3,7 +3,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import SeekerHeader from "./SeekerHeader";
 import SeekerBottomNav from "./SeekerBottomNav";
-import Footer from "../layout/Footer";
+import { Footer } from "../container";
 import { useLang, t } from "../../utils/lang";
 
 // Routes that run as a focused wizard — no full chrome so the user stays in the flow.

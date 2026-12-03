@@ -1,4 +1,4 @@
-import Header from "../layout/Header";
+import { Header } from "../container";
 
 export default function AuthShell({ lang, setLang, app, children, side, reverse = false }) {
   return (

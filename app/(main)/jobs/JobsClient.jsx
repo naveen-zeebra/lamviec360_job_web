@@ -1,18 +1,28 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button, Select } from "../../../components/ds";
-import Icon from "../../../components/ds/Icon";
-import { useLang, t } from "../../../utils/lang";
-import Header from "../../../components/layout/Header";
-import Footer from "../../../components/layout/Footer";
-import PageHead from "../../../components/layout/PageHead";
-import JobRow from "../../../components/jobs/JobRow";
-import Field from "../../../components/ds/Field";
-import Check from "../../../components/ds/Check";
 import Toast, { useToast } from "../../../components/ds/Toast";
+import { useLang } from "../../../utils/lang";
+import { Header, Footer } from "../../../components/container";
+import JobLedger from "../../../components/home/editorial/JobLedger";
+import ResumeRecommendations from "../../../components/home/editorial/ResumeRecommendations";
+import {
+  EDITORIAL_COPY,
+  MAJOR_CITIES,
+  fillTemplate,
+  getLangCode,
+  isVietnamese,
+  numericSalaryHint,
+  parseJobSalaryRange,
+} from "../../../components/home/editorial/copy";
 import { FILTER_VI } from "../../../lib/data";
-import { isSaved, toggleSavedJob, isLoggedIn, hasAppliedToJob } from "../../../lib/seekerStore";
+import {
+  isSaved,
+  toggleSavedJob,
+  isLoggedIn,
+  hasAppliedToJob,
+} from "../../../lib/seekerStore";
 import { fetchPublicJobs } from "../../../lib/api/publicApi";
 import { useMasterData, DEFAULT_MASTER_DATA } from "../../../lib/masterData";
 
@@ -22,131 +32,129 @@ const MODES = [
   ["Hybrid", "Kết hợp"],
   ["On-site", "Tại văn phòng"],
 ];
-const LEVELS = [
-  ["Entry-level", "Mới bắt đầu"],
-  ["Mid-level", "Trung cấp"],
-  ["Senior", "Cấp cao"],
-];
-const PER = 6;
-
+const PER = 8;
 
 const SALARY_PRESETS = [
   { id: "all", label: "All Salaries", labelVi: "Tất cả mức lương", min: 0, max: Infinity },
-  { id: "under-15m", label: "Under 15M VND", labelVi: "Dưới 15 triệu", min: 0, max: 15000000 },
-  { id: "15m-30m", label: "15M – 30M VND", labelVi: "15 – 30 triệu", min: 15000000, max: 30000000 },
-  { id: "30m-50m", label: "30M – 50M VND", labelVi: "30 – 50 triệu", min: 30000000, max: 50000000 },
-  { id: "over-50m", label: "50M+ VND", labelVi: "Trên 50 triệu", min: 50000000, max: Infinity },
+  { id: "under-15m", label: "Under 15M VND", labelVi: "Dưới 15 triệu", min: 0, max: 15_000_000 },
+  { id: "15m-30m", label: "15M – 30M VND", labelVi: "15 – 30 triệu", min: 15_000_000, max: 30_000_000 },
+  { id: "30m-50m", label: "30M – 50M VND", labelVi: "30 – 50 triệu", min: 30_000_000, max: 50_000_000 },
+  { id: "over-50m", label: "50M+ VND", labelVi: "Trên 50 triệu", min: 50_000_000, max: Infinity },
   { id: "negotiable", label: "Negotiable", labelVi: "Thỏa thuận", isNegotiable: true },
 ];
 
-function parseJobSalary(j) {
-  let min = j.salary_min !== undefined && j.salary_min !== null ? Number(j.salary_min) : null;
-  let max = j.salary_max !== undefined && j.salary_max !== null ? Number(j.salary_max) : null;
-  const s = String(j.salary || "").toLowerCase();
-  const isNeg = Boolean(j.is_negotiable || s.includes("negotiable") || s.includes("thỏa thuận"));
-
-  if (min === null && max === null && s) {
-    const mMatch = s.match(/(\d+(?:\.\d+)?)\s*m/gi);
-    if (mMatch && mMatch.length >= 2) {
-      const nums = mMatch.map((v) => parseFloat(v) * 1000000);
-      min = nums[0];
-      max = nums[1];
-    } else if (mMatch && mMatch.length === 1) {
-      min = parseFloat(mMatch[0]) * 1000000;
-      max = min;
-    } else {
-      const digits = s.replace(/,/g, "").match(/\d{7,10}/g);
-      if (digits && digits.length >= 2) {
-        min = Number(digits[0]);
-        max = Number(digits[1]);
-      } else if (digits && digits.length === 1) {
-        min = Number(digits[0]);
-      }
-    }
-  }
-  return { min, max, isNegotiable: isNeg };
-}
-
 const EXP_PRESETS = [
-  { id: "all", label: "All (0-30y)", labelVi: "Tất cả", min: 0, max: 30 },
+  { id: "all", label: "All (0–30y)", labelVi: "Tất cả", min: 0, max: 30 },
   { id: "fresher", label: "Fresher (0y)", labelVi: "Fresher (0n)", min: 0, max: 0 },
-  { id: "0-1", label: "0 - 1 yr", labelVi: "0 - 1 năm", min: 0, max: 1 },
-  { id: "1-3", label: "1 - 3 yrs", labelVi: "1 - 3 năm", min: 1, max: 3 },
-  { id: "3-5", label: "3 - 5 yrs", labelVi: "3 - 5 năm", min: 3, max: 5 },
-  { id: "5-10", label: "5 - 10 yrs", labelVi: "5 - 10 năm", min: 5, max: 10 },
+  { id: "0-1", label: "0 – 1 yr", labelVi: "0 – 1 năm", min: 0, max: 1 },
+  { id: "1-3", label: "1 – 3 yrs", labelVi: "1 – 3 năm", min: 1, max: 3 },
+  { id: "3-5", label: "3 – 5 yrs", labelVi: "3 – 5 năm", min: 3, max: 5 },
+  { id: "5-10", label: "5 – 10 yrs", labelVi: "5 – 10 năm", min: 5, max: 10 },
   { id: "10-30", label: "10+ yrs", labelVi: "10+ năm", min: 10, max: 30 },
 ];
 
 function parseJobExperience(j) {
   const expRaw = j.experience || j.experience_level || "";
   const s = String(expRaw).trim().toLowerCase();
-  if (!s) return { min: 0, max: 30, text: "" };
-  if (s === "0" || s === "fresher" || s.includes("thực tập") || s.includes("intern")) return { min: 0, max: 0, text: "Fresher" };
-  if (s === "0-1" || s.includes("entry")) return { min: 0, max: 1, text: "0 - 1 yr" };
-  if (s === "1-3" || s === "junior") return { min: 1, max: 3, text: "1 - 3 yrs" };
-  if (s === "3-5" || s.includes("mid")) return { min: 3, max: 5, text: "3 - 5 yrs" };
-  if (s === "5-10" || s === "senior") return { min: 5, max: 10, text: "5 - 10 yrs" };
-  if (s === "10+" || s.includes("lead") || s.includes("director") || s.includes("expert")) return { min: 10, max: 30, text: "10+ yrs" };
-  
+  if (!s) return { min: 0, max: 30 };
+  if (s === "0" || s === "fresher" || s.includes("thực tập") || s.includes("intern")) {
+    return { min: 0, max: 0 };
+  }
+  if (s === "0-1" || s.includes("entry")) return { min: 0, max: 1 };
+  if (s === "1-3" || s === "junior") return { min: 1, max: 3 };
+  if (s === "3-5" || s.includes("mid")) return { min: 3, max: 5 };
+  if (s === "5-10" || s === "senior") return { min: 5, max: 10 };
+  if (s === "10+" || s.includes("lead") || s.includes("director") || s.includes("expert")) {
+    return { min: 10, max: 30 };
+  }
   const rangeMatch = s.match(/(\d+)\s*[-–to]\s*(\d+)/);
   if (rangeMatch) {
-    return { min: parseInt(rangeMatch[1], 10), max: parseInt(rangeMatch[2], 10), text: rangeMatch[1] + " - " + rangeMatch[2] + " yrs" };
+    return { min: parseInt(rangeMatch[1], 10), max: parseInt(rangeMatch[2], 10) };
   }
-  
   const numMatch = s.match(/\d+/);
   if (numMatch) {
     const val = parseInt(numMatch[0], 10);
     return s.includes("+")
-      ? { min: val, max: 30, text: val + "+ yrs" }
-      : { min: Math.max(0, val - 1), max: val, text: val + " yrs" };
+      ? { min: val, max: 30 }
+      : { min: Math.max(0, val - 1), max: val };
   }
-  return { min: 0, max: 30, text: "" };
+  return { min: 0, max: 30 };
 }
 
 export default function JobsClient() {
   const [lang, setLang] = useLang();
+  const isVi = isVietnamese(lang);
+  const copy = EDITORIAL_COPY[getLangCode(lang)];
+
   const { jobTypes, industries, locations } = useMasterData();
-  const employmentTypes = jobTypes && jobTypes.length > 0 ? jobTypes : TYPES;
-  const availableIndustries = industries && industries.length > 0 ? industries : DEFAULT_MASTER_DATA.industries;
-  const availableLocations = locations && locations.length > 0 ? locations : DEFAULT_MASTER_DATA.locations;
+  const employmentTypes =
+    jobTypes && jobTypes.length > 0 ? jobTypes : TYPES;
+  const availableIndustries =
+    industries && industries.length > 0
+      ? industries
+      : DEFAULT_MASTER_DATA.industries;
+  const availableLocations =
+    locations && locations.length > 0
+      ? locations
+      : DEFAULT_MASTER_DATA.locations;
+
+  const cities = availableLocations.filter((item) => MAJOR_CITIES.has(item));
+  const provinces = availableLocations.filter((item) => !MAJOR_CITIES.has(item));
+
   const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") || "");
-  const [loc, setLoc] = useState(params.get("loc") || "");
-  const [types, setTypes] = useState(params.get("type") ? [params.get("type")] : []);
+  const initialSalary = params.get("salary");
+
+  const [q, setQ] = useState(params.get("q") || params.get("keyword") || "");
+  const [titleQuery, setTitleQuery] = useState(params.get("title") || "");
+  const [loc, setLoc] = useState(params.get("loc") || params.get("location") || "");
+  const [types, setTypes] = useState(
+    params.get("type") ? params.getAll("type") : []
+  );
   const [modes, setModes] = useState([]);
-  const [levels, setLevels] = useState([]);
-  const [expMin, setExpMin] = useState(0);
-  const [expMax, setExpMax] = useState(30);
-  const [salaryPreset, setSalaryPreset] = useState("all");
-  const [selectedIndustries, setSelectedIndustries] = useState([]);
+  const [expId, setExpId] = useState("all");
+  const [salaryPreset, setSalaryPreset] = useState(
+    SALARY_PRESETS.some((p) => p.id === initialSalary) ? initialSalary : "all"
+  );
+  const [salaryFrom, setSalaryFrom] = useState(params.get("salaryFrom") || "");
+  const [salaryTo, setSalaryTo] = useState(params.get("salaryTo") || "");
+  const [selectedIndustry, setSelectedIndustry] = useState(
+    params.get("industry") || ""
+  );
   const [company, setCompany] = useState(params.get("company") || "");
-  const [sort, setSort] = useState("recent");
+  const [sort, setSort] = useState(params.get("sort") || "recent");
   const [page, setPage] = useState(1);
+
   const [saved, setSaved] = useState({});
   const [appliedMap, setAppliedMap] = useState({});
   const [loggedIn, setLoggedIn] = useState(false);
   const [jobList, setJobList] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useToast();
 
   useEffect(() => {
+    let mounted = true;
     async function loadBackendJobs() {
+      setLoading(true);
       try {
         const data = await fetchPublicJobs();
-        if (Array.isArray(data) && data.length) {
+        if (mounted && Array.isArray(data)) {
           setJobList(data);
         }
       } catch (err) {
         console.warn("Could not load backend public jobs:", err.message);
+      } finally {
+        if (mounted) setLoading(false);
       }
     }
     loadBackendJobs();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
     const updateStoreState = () => {
-      const isUserLoggedIn = isLoggedIn();
-      setLoggedIn(isUserLoggedIn);
-
+      setLoggedIn(isLoggedIn());
       const savedMap = {};
       const applied = {};
       jobList.forEach((j) => {
@@ -162,515 +170,533 @@ export default function JobsClient() {
     return () => window.removeEventListener("lv360-store", updateStoreState);
   }, [jobList]);
 
-  const toggle = (list, set, v) => {
-    set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const toggleType = (value) => {
+    setTypes((prev) =>
+      prev.includes(value) ? prev.filter((x) => x !== value) : [...prev, value]
+    );
     setPage(1);
   };
 
-  const now = Date.now();
-  const liveJobList = jobList.filter((j) => {
-    if (!j) return false;
-    // BR-201-09: Live jobs only - exclude expired, closed, or unapproved jobs
-    if (j.isLive === false || j.isExpired === true || j.isNoLongerAvailable === true) {
-      return false;
-    }
-    if (j.expires_at || j.deadline) {
-      const exp = new Date(j.expires_at || j.deadline).getTime();
-      if (!isNaN(exp) && exp < now) return false;
-    }
-    const status = String(j.status || "published").toLowerCase();
-    if (status !== "published" && status !== "active" && status !== "open") {
-      return false;
-    }
-    if (j.is_closed || j.is_deleted) return false;
-    if (j.moderation_status && j.moderation_status.toLowerCase() !== "approved") return false;
-    return true;
-  });
+  const toggleMode = (value) => {
+    setModes((prev) =>
+      prev.includes(value) ? prev.filter((x) => x !== value) : [...prev, value]
+    );
+    setPage(1);
+  };
 
-  let jobs = liveJobList.filter((j) => {
-    const skillsText = Array.isArray(j.skills) ? j.skills.join(" ") : j.skills || "";
-    const hay = (
-      (j.title || "") +
-      " " +
-      (j.titleVi || "") +
-      " " +
-      (j.company || "") +
-      " " +
-      skillsText
-    ).toLowerCase();
-    if (q && !hay.includes(q.toLowerCase())) return false;
-    if (loc && !((j.location || "") + " " + (j.locationVi || "")).toLowerCase().includes(loc.toLowerCase())) return false;
-    if (company && j.company !== company) return false;
-    if (types.length && !types.includes(j.type || j.job_type)) return false;
-    if (modes.length && !modes.includes(j.mode || j.workplace_type)) return false;
-    if (levels.length && !levels.includes(j.level || j.experience_level)) return false;
-    if (expMin > 0 || expMax < 30) {
-      const jExp = parseJobExperience(j);
-      if (jExp.max < expMin || jExp.min > expMax) return false;
-    }
-    // Salary Range Filter
-    if (salaryPreset !== "all") {
-      const jSal = parseJobSalary(j);
-      if (salaryPreset === "negotiable") {
-        if (!jSal.isNegotiable && (jSal.min !== null || jSal.max !== null)) return false;
-      } else {
-        const preset = SALARY_PRESETS.find((p) => p.id === salaryPreset);
-        if (preset) {
-          if (jSal.isNegotiable && jSal.min === null && jSal.max === null) return false;
-          const jMin = jSal.min !== null ? jSal.min : 0;
-          const jMax = jSal.max !== null ? jSal.max : (jSal.min !== null ? jSal.min : Infinity);
-          if (jMax < preset.min || jMin > preset.max) return false;
+  const liveJobList = useMemo(() => {
+    const now = Date.now();
+    return jobList.filter((j) => {
+      if (!j) return false;
+      if (j.isLive === false || j.isExpired === true || j.isNoLongerAvailable === true) {
+        return false;
+      }
+      if (j.expires_at || j.deadline) {
+        const exp = new Date(j.expires_at || j.deadline).getTime();
+        if (!Number.isNaN(exp) && exp < now) return false;
+      }
+      const status = String(j.status || "published").toLowerCase();
+      if (status !== "published" && status !== "active" && status !== "open") {
+        return false;
+      }
+      if (j.is_closed || j.is_deleted) return false;
+      if (j.moderation_status && j.moderation_status.toLowerCase() !== "approved") {
+        return false;
+      }
+      return true;
+    });
+  }, [jobList]);
+
+  const jobs = useMemo(() => {
+    const expPreset = EXP_PRESETS.find((p) => p.id === expId) || EXP_PRESETS[0];
+    const minFromInput = salaryFrom !== "" ? Number(salaryFrom) : null;
+    const maxToInput = salaryTo !== "" ? Number(salaryTo) : null;
+
+    const filtered = liveJobList.filter((j) => {
+      const skillsText = Array.isArray(j.skills) ? j.skills.join(" ") : j.skills || "";
+      const hay = `${j.title || ""} ${j.titleVi || ""} ${j.company || ""} ${skillsText}`.toLowerCase();
+
+      if (q && !hay.includes(q.toLowerCase())) return false;
+      if (titleQuery) {
+        const titleHay = `${j.title || ""} ${j.titleVi || ""}`.toLowerCase();
+        if (!titleHay.includes(titleQuery.toLowerCase())) return false;
+      }
+      if (
+        loc &&
+        !`${j.location || ""} ${j.locationVi || ""} ${j.city || ""}`
+          .toLowerCase()
+          .includes(loc.toLowerCase())
+      ) {
+        return false;
+      }
+      if (company && j.company !== company) return false;
+      if (types.length && !types.includes(j.type || j.job_type)) return false;
+      if (modes.length && !modes.includes(j.mode || j.workplace_type)) return false;
+
+      if (expPreset.min > 0 || expPreset.max < 30) {
+        const jExp = parseJobExperience(j);
+        if (jExp.max < expPreset.min || jExp.min > expPreset.max) return false;
+      }
+
+      if (salaryPreset !== "all") {
+        const jSal = parseJobSalaryRange(j);
+        if (salaryPreset === "negotiable") {
+          if (!jSal.isNegotiable && (jSal.min !== null || jSal.max !== null)) {
+            return false;
+          }
+        } else {
+          const preset = SALARY_PRESETS.find((p) => p.id === salaryPreset);
+          if (preset) {
+            if (jSal.isNegotiable && jSal.min === null && jSal.max === null) {
+              return false;
+            }
+            const jMin = jSal.min !== null ? jSal.min : 0;
+            const jMax =
+              jSal.max !== null
+                ? jSal.max
+                : jSal.min !== null
+                ? jSal.min
+                : Infinity;
+            if (jMax < preset.min || jMin > preset.max) return false;
+          }
         }
       }
-    }
-    // Industry Filter
-    if (selectedIndustries.length > 0) {
-      const jInd = (j.industry || j.department || "").toLowerCase();
-      const matchesIndustry = selectedIndustries.some((ind) => {
-        const target = ind.toLowerCase();
-        return jInd.includes(target) || target.includes(jInd);
-      });
-      if (!matchesIndustry) return false;
-    }
-    return true;
-  });
 
-  if (sort === "salary") {
-    jobs = [...jobs].sort((a, b) => parseInt(b.salary) - parseInt(a.salary));
-  } else if (sort === "title") {
-    jobs = [...jobs].sort((a, b) => a.title.localeCompare(b.title));
-  } else {
-    // BR-201-08: Featured jobs appear at top of results
-    jobs = [...jobs].sort((a, b) => {
+      if (
+        (minFromInput !== null && !Number.isNaN(minFromInput)) ||
+        (maxToInput !== null && !Number.isNaN(maxToInput))
+      ) {
+        const jSal = parseJobSalaryRange(j);
+        if (jSal.isNegotiable && jSal.min === null && jSal.max === null) {
+          return false;
+        }
+        const jMin = jSal.min !== null ? jSal.min : 0;
+        const jMax =
+          jSal.max !== null ? jSal.max : jSal.min !== null ? jSal.min : Infinity;
+        if (minFromInput !== null && !Number.isNaN(minFromInput) && jMax < minFromInput) {
+          return false;
+        }
+        if (maxToInput !== null && !Number.isNaN(maxToInput) && jMin > maxToInput) {
+          return false;
+        }
+      }
+
+      if (selectedIndustry) {
+        const jInd = `${j.industry || ""} ${j.department || ""}`.toLowerCase();
+        const target = selectedIndustry.toLowerCase();
+        if (!jInd.includes(target) && !target.includes(jInd)) return false;
+      }
+
+      return true;
+    });
+
+    const sorted = [...filtered].sort((a, b) => {
       const aFeatured = a.is_featured || a.companyObj?.is_featured ? 1 : 0;
       const bFeatured = b.is_featured || b.companyObj?.is_featured ? 1 : 0;
       if (bFeatured !== aFeatured) return bFeatured - aFeatured;
+
+      if (sort === "salary") {
+        return numericSalaryHint(b) - numericSalaryHint(a);
+      }
+      if (sort === "title") {
+        const aTitle = isVi ? a.titleVi || a.title : a.title;
+        const bTitle = isVi ? b.titleVi || b.title : b.title;
+        return String(aTitle || "").localeCompare(String(bTitle || ""));
+      }
       const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
       const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
       return bTime - aTime;
     });
-  }
+
+    return sorted;
+  }, [
+    liveJobList,
+    q,
+    titleQuery,
+    loc,
+    company,
+    types,
+    modes,
+    expId,
+    salaryPreset,
+    salaryFrom,
+    salaryTo,
+    selectedIndustry,
+    sort,
+    isVi,
+  ]);
+
   const pages = Math.max(1, Math.ceil(jobs.length / PER));
   const currentPage = Math.min(Math.max(1, page), pages);
   const shown = jobs.slice((currentPage - 1) * PER, currentPage * PER);
-
-  const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= pages) {
-      setPage(newPage);
-      window.scrollTo({ top: 300, behavior: "smooth" });
-    }
-  };
-
-  const getPageNumbers = () => {
-    if (pages <= 7) {
-      return Array.from({ length: pages }, (_, i) => i + 1);
-    }
-    if (currentPage <= 4) {
-      return [1, 2, 3, 4, 5, "...", pages];
-    }
-    if (currentPage >= pages - 3) {
-      return [1, "...", pages - 4, pages - 3, pages - 2, pages - 1, pages];
-    }
-    return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", pages];
-  };
+  const from = jobs.length === 0 ? 0 : (currentPage - 1) * PER + 1;
+  const to = Math.min(jobs.length, currentPage * PER);
 
   const clearAll = () => {
+    setQ("");
+    setTitleQuery("");
+    setLoc("");
     setTypes([]);
     setModes([]);
-    setLevels([]);
-    setExpMin(0);
-    setExpMax(30);
+    setExpId("all");
     setSalaryPreset("all");
-    setSelectedIndustries([]);
+    setSalaryFrom("");
+    setSalaryTo("");
+    setSelectedIndustry("");
     setCompany("");
-    setQ("");
-    setLoc("");
     setPage(1);
   };
+
+  const handleToggleSave = (job) => {
+    if (!loggedIn) {
+      setToast(copy.loginToSave);
+      return;
+    }
+    toggleSavedJob(job.id, job);
+    const nowSaved = !saved[job.id];
+    setSaved((prev) => ({ ...prev, [job.id]: nowSaved }));
+    setToast(nowSaved ? copy.jobSaved : copy.jobUnsaved);
+  };
+
+  const hasMoreFilters = Boolean(
+    modes.length > 0 || expId !== "all" || salaryPreset !== "all" || company
+  );
+  const companyOptions = Array.from(
+    new Set(liveJobList.map((j) => j.company).filter(Boolean))
+  );
+  const unmatchedLoc =
+    loc && !availableLocations.some((item) => item.toLowerCase() === loc.toLowerCase());
 
   return (
     <>
       <Header lang={lang} setLang={setLang} app="seeker" />
-      <main>
-        <PageHead
-          lang={lang}
-          crumb={t(lang, "Find Jobs")}
-          title={t(lang, "Find the job that fits you.")}
-          desc={t(lang, "Search by role, skills, company and location across Vietnam.")}
-        >
-          <form
-            className="lv-search-bar"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPage(1);
-            }}
-          >
-            <div className="lv-search-field">
-              <Icon name="search" size={18} />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setPage(1);
-                }}
-                placeholder={t(lang, "Job title, skills or company")}
-                aria-label={t(lang, "Job title, skills or company")}
-              />
-            </div>
-            <div className="lv-search-field lv-search-field-loc">
-              <Icon name="map-pin" size={18} />
-              <input
-                type="text"
-                value={loc}
-                onChange={(e) => {
-                  setLoc(e.target.value);
-                  setPage(1);
-                }}
-                placeholder={t(lang, "Location")}
-                aria-label={t(lang, "Location")}
-                list="jobs-locations-list"
-              />
-              <datalist id="jobs-locations-list">
-                {availableLocations.map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
-            </div>
-            <Button variant="primary" size="lg" type="submit" style={{ whiteSpace: "nowrap" }}>
-              {t(lang, "Search Jobs")}
-            </Button>
-          </form>
-        </PageHead>
-        <div className="lv-jobs-layout">
-          <aside className="lv-sidebar" aria-label={t(lang, "Filters")}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: "var(--text-base)" }}>{t(lang, "Filters")}</strong>
-              <button className="lv-quick-filter" onClick={clearAll}>
-                {t(lang, "Clear all")}
-              </button>
-            </div>
-            <div className="lv-filter-group">
-              <h4>{t(lang, "Employment type")}</h4>
-              <div className="lv-filter-opts">
-                {employmentTypes.map((t) => (
-                  <Check key={t} label={(lang === "VN" || lang === "VI" ? FILTER_VI[t] : t)} checked={types.includes(t)} onChange={() => toggle(types, setTypes, t)} />
-                ))}
-              </div>
-            </div>
-            <div className="lv-filter-group">
-              <h4>{t(lang, "Work mode")}</h4>
-              <div className="lv-filter-opts">
-                {MODES.map((m) => (
-                  <Check key={m[0]} label={(lang === "VN" || lang === "VI" ? m[1] : m[0])} checked={modes.includes(m[0])} onChange={() => toggle(modes, setModes, m[0])} />
-                ))}
-              </div>
-            </div>
+      <main id="main" className="public-content search-page lv-editorial-page">
+        <div className="search-page__head">
+          <div className="container">
+            <h1 className="page-title search-page__title">{copy.resultsTitle}</h1>
+            <p className="search-page__count" aria-live="polite">
+              {loading && liveJobList.length === 0
+                ? "..."
+                : fillTemplate(copy.resultsCount, {
+                    from,
+                    to,
+                    total: jobs.length,
+                  })}
+            </p>
 
-            {/* Industry Filter (Super Admin Master Data) */}
-            <div className="lv-filter-group">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                <h4 style={{ margin: 0 }}>{t(lang, "Industry")}</h4>
-                {selectedIndustries.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedIndustries([]);
+            <form
+              className="search-bar"
+              aria-label={copy.filters}
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPage(1);
+              }}
+            >
+              <div className="search-bar__row">
+                <div className="search-bar__field field">
+                  <label htmlFor="filter-keyword">{copy.keywordLabel}</label>
+                  <input
+                    id="filter-keyword"
+                    name="keyword"
+                    type="text"
+                    value={q}
+                    onChange={(e) => {
+                      setQ(e.target.value);
                       setPage(1);
                     }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: "var(--brand-600, #2563eb)",
-                      cursor: "pointer",
-                      padding: 0,
-                    }}
-                  >
-                    {lang === "VN" || lang === "VI" ? "Đặt lại" : "Reset"}
-                  </button>
-                )}
-              </div>
-              <div className="lv-filter-opts" style={{ maxHeight: 180, overflowY: "auto", paddingRight: 4 }}>
-                {availableIndustries.map((ind) => (
-                  <Check
-                    key={ind}
-                    label={ind}
-                    checked={selectedIndustries.includes(ind)}
-                    onChange={() => toggle(selectedIndustries, setSelectedIndustries, ind)}
+                    placeholder={copy.keywordPlaceholder}
                   />
-                ))}
-              </div>
-            </div>
-            {/* Experience Slider Group (0 - 30 Years) */}
-            <div className="lv-filter-group">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                <h4 style={{ margin: 0 }}>{t(lang, "Experience level")}</h4>
-                {(expMin > 0 || expMax < 30) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExpMin(0);
-                      setExpMax(30);
+                </div>
+
+                <div className="search-bar__field field">
+                  <label htmlFor="filter-title">{copy.titleLabel}</label>
+                  <input
+                    id="filter-title"
+                    name="title"
+                    type="text"
+                    value={titleQuery}
+                    onChange={(e) => {
+                      setTitleQuery(e.target.value);
                       setPage(1);
                     }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: "var(--brand-600, #2563eb)",
-                      cursor: "pointer",
-                      padding: 0,
-                    }}
-                  >
-                    {lang === "VN" || lang === "VI" ? "Đặt lại" : "Reset"}
-                  </button>
-                )}
-              </div>
-
-              {/* Dynamic Range Value Badge */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "7px 10px",
-                  borderRadius: 8,
-                  backgroundColor: (expMin > 0 || expMax < 30) ? "#eff6ff" : "#f8fafc",
-                  border: (expMin > 0 || expMax < 30) ? "1px solid #bfdbfe" : "1px solid #e2e8f0",
-                  marginBottom: 10,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Icon name="award" size={14} style={{ color: (expMin > 0 || expMax < 30) ? "#2563eb" : "#64748b" }} />
-                  <span style={{ fontSize: 12, fontWeight: 700, color: (expMin > 0 || expMax < 30) ? "#1d4ed8" : "#334155" }}>
-                    {expMin === 0 && expMax >= 30
-                      ? (lang === "VN" || lang === "VI" ? "Tất cả (0 – 30+ năm)" : "Any (0 – 30+ yrs)")
-                      : expMin === 0 && expMax === 0
-                      ? (lang === "VN" || lang === "VI" ? "Fresher (0 năm)" : "Fresher (0 yrs)")
-                      : expMin === 0 && expMax === 1
-                      ? (lang === "VN" || lang === "VI" ? "Dưới 1 năm" : "Up to 1 yr")
-                      : expMin === expMax
-                      ? expMin + " " + (lang === "VN" || lang === "VI" ? "năm" : "years")
-                      : expMin + " – " + expMax + " " + (lang === "VN" || lang === "VI" ? "năm" : "years")}
-                  </span>
+                    placeholder={copy.titlePlaceholder}
+                  />
                 </div>
-              </div>
 
-              {/* Range Slider 0 to 30 years */}
-              <div style={{ padding: "4px 2px 8px 2px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#64748b", marginBottom: 4 }}>
-                  <span>0 yr (Fresher)</span>
-                  <span style={{ fontWeight: 600, color: "#2563eb" }}>Max: {expMax >= 30 ? "30+ yrs" : expMax + " yrs"}</span>
-                  <span>30 yrs</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="30"
-                  step="1"
-                  value={expMax}
-                  onChange={(e) => {
-                    const val = parseInt(e.target.value, 10);
-                    setExpMax(val);
-                    if (expMin > val) setExpMin(val);
-                    setPage(1);
-                  }}
-                  style={{
-                    width: "100%",
-                    accentColor: "#2563eb",
-                    cursor: "pointer",
-                    height: 6,
-                    borderRadius: 4,
-                  }}
-                />
-              </div>
-
-              {/* Quick Preset Filter Pills */}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-                {EXP_PRESETS.map((p) => {
-                  const isActive = expMin === p.min && expMax === p.max;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setExpMin(p.min);
-                        setExpMax(p.max);
-                        setPage(1);
-                      }}
-                      style={{
-                        padding: "3px 8px",
-                        fontSize: 11,
-                        borderRadius: 6,
-                        border: isActive ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
-                        backgroundColor: isActive ? "#eff6ff" : "#ffffff",
-                        color: isActive ? "#1d4ed8" : "#475569",
-                        fontWeight: isActive ? 700 : 500,
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
-                      }}
-                    >
-                      {lang === "VN" || lang === "VI" ? p.labelVi : p.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            {/* Salary Range Filter (VND) */}
-            <div className="lv-filter-group">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                <h4 style={{ margin: 0 }}>{t(lang, "Salary Range (VND)")}</h4>
-                {salaryPreset !== "all" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSalaryPreset("all");
+                <div className="search-bar__field field">
+                  <label htmlFor="filter-location">{copy.locationLabel}</label>
+                  <select
+                    id="filter-location"
+                    name="location"
+                    value={loc}
+                    onChange={(e) => {
+                      setLoc(e.target.value);
                       setPage(1);
                     }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: "var(--brand-600, #2563eb)",
-                      cursor: "pointer",
-                      padding: 0,
+                  >
+                    <option value="">{copy.locationPlaceholder}</option>
+                    {cities.length > 0 && (
+                      <optgroup label={copy.locationCities}>
+                        {cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {provinces.length > 0 && (
+                      <optgroup label={copy.locationProvinces}>
+                        {provinces.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {unmatchedLoc ? <option value={loc}>{loc}</option> : null}
+                  </select>
+                </div>
+
+                <button type="submit" className="button search-bar__submit">
+                  {copy.applyFilters}
+                </button>
+              </div>
+
+              <div className="search-bar__row search-bar__row--filters">
+                <div className="search-bar__field search-bar__field--compact field">
+                  <label htmlFor="filter-industry">{copy.industryLabel}</label>
+                  <select
+                    id="filter-industry"
+                    name="industry"
+                    value={selectedIndustry}
+                    onChange={(e) => {
+                      setSelectedIndustry(e.target.value);
+                      setPage(1);
                     }}
                   >
-                    {lang === "VN" || lang === "VI" ? "Đặt lại" : "Reset"}
-                  </button>
-                )}
+                    <option value="">{copy.industryAll}</option>
+                    {availableIndustries.map((ind) => (
+                      <option key={ind} value={ind}>
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="search-bar__field search-bar__field--compact field">
+                  <label htmlFor="filter-from">{copy.salaryFromLabel}</label>
+                  <input
+                    id="filter-from"
+                    name="salaryFrom"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1000000}
+                    value={salaryFrom}
+                    onChange={(e) => {
+                      setSalaryFrom(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+
+                <div className="search-bar__field search-bar__field--compact field">
+                  <label htmlFor="filter-to">{copy.salaryToLabel}</label>
+                  <input
+                    id="filter-to"
+                    name="salaryTo"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1000000}
+                    value={salaryTo}
+                    onChange={(e) => {
+                      setSalaryTo(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+
+                <fieldset className="filters__types">
+                  <legend>
+                    {copy.typeLabel}
+                    {types.length > 0 ? ` (${types.length})` : ""}
+                  </legend>
+                  {employmentTypes.map((typeItem) => (
+                    <label key={typeItem} className="filters__check">
+                      <input
+                        type="checkbox"
+                        name="type"
+                        value={typeItem}
+                        checked={types.includes(typeItem)}
+                        onChange={() => toggleType(typeItem)}
+                      />
+                      {isVi ? FILTER_VI[typeItem] || typeItem : typeItem}
+                    </label>
+                  ))}
+                </fieldset>
+
+                <button
+                  type="button"
+                  className="text-link search-bar__clear"
+                  onClick={clearAll}
+                >
+                  {copy.clearFilters}
+                </button>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {SALARY_PRESETS.map((p) => {
-                  const isActive = salaryPreset === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setSalaryPreset(p.id);
+
+              <details className="search-bar__more" open={hasMoreFilters}>
+                <summary>{copy.moreFilters}</summary>
+                <div className="search-bar__more-fields">
+                  <div className="search-bar__field search-bar__field--compact field">
+                    <label htmlFor="filter-salary-band">{copy.salaryLabel}</label>
+                    <select
+                      id="filter-salary-band"
+                      value={salaryPreset}
+                      onChange={(e) => {
+                        setSalaryPreset(e.target.value);
                         setPage(1);
                       }}
-                      style={{
-                        padding: "5px 10px",
-                        fontSize: 12,
-                        borderRadius: 6,
-                        border: isActive ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
-                        backgroundColor: isActive ? "#eff6ff" : "#ffffff",
-                        color: isActive ? "#1d4ed8" : "#475569",
-                        fontWeight: isActive ? 700 : 500,
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
+                    >
+                      {SALARY_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {isVi ? p.labelVi : p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="search-bar__field search-bar__field--compact field">
+                    <label htmlFor="filter-exp">{copy.experienceLabel}</label>
+                    <select
+                      id="filter-exp"
+                      value={expId}
+                      onChange={(e) => {
+                        setExpId(e.target.value);
+                        setPage(1);
                       }}
                     >
-                      {lang === "VN" || lang === "VI" ? p.labelVi : p.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                      {EXP_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {isVi ? p.labelVi : p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-            <div className="lv-filter-group">
-              <Field>
-                <Select
-                  label={t(lang, "Company")}
-                  placeholder={t(lang, "All companies")}
-                  value={company}
-                  onChange={(e) => {
-                    setCompany(e.target.value);
-                    setPage(1);
-                  }}
-                  options={Array.from(new Set(liveJobList.map(j => j.company))).filter(Boolean).map(c => ({ value: c, label: c }))}
-                />
-              </Field>
-            </div>
-          </aside>
-          <section>
-            <div className="lv-results-bar">
-              <div className="lv-results-count">
-                <strong>{jobs.length}</strong> {t(lang, "jobs match your search")}
-              </div>
-              <label className="lv-sort">
-                {t(lang, "Sort")}
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="recent">{t(lang, "Most recent")}</option>
-                  <option value="salary">{t(lang, "Salary")}</option>
-                  <option value="title">{t(lang, "Job title")}</option>
+                  <div className="search-bar__field search-bar__field--compact field">
+                    <label htmlFor="filter-company">{copy.companyLabel}</label>
+                    <select
+                      id="filter-company"
+                      value={company}
+                      onChange={(e) => {
+                        setCompany(e.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="">{copy.companyAll}</option>
+                      {companyOptions.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <fieldset className="filters__types">
+                    <legend>{copy.workModeLabel}</legend>
+                    {MODES.map(([enLabel, viLabel]) => (
+                      <label key={enLabel} className="filters__check">
+                        <input
+                          type="checkbox"
+                          checked={modes.includes(enLabel)}
+                          onChange={() => toggleMode(enLabel)}
+                        />
+                        {isVi ? viLabel : enLabel}
+                      </label>
+                    ))}
+                  </fieldset>
+                </div>
+              </details>
+            </form>
+          </div>
+        </div>
+
+        <div className="container search-page__body">
+          <ResumeRecommendations lang={lang} jobs={liveJobList} />
+
+          <section className="results" aria-label={copy.resultsTitle}>
+            <div className="results__bar">
+              <p className="demo-tag">{copy.featuredFirst}</p>
+              <div className="sort-control">
+                <label htmlFor="jobs-sort-select">{copy.sortHomeLabel}</label>
+                <select
+                  id="jobs-sort-select"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                >
+                  {copy.sortOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
-              </label>
+              </div>
             </div>
-            {shown.length ? (
-              <div className="lv-job-list">
-                {shown.map((j) => (
-                  <JobRow
-                    key={j.id}
-                    job={j}
-                    lang={lang}
-                    saved={saved[j.id]}
-                    isLoggedIn={loggedIn}
-                    hasApplied={appliedMap[j.id]}
-                    onSave={() => {
-                      if (!loggedIn) {
-                        setToast(t(lang, "Please log in to save jobs."));
-                        return;
-                      }
-                      toggleSavedJob(j.id, j);
-                      const nowSaved = !saved[j.id];
-                      setSaved((s) => ({ ...s, [j.id]: nowSaved }));
-                      setToast(nowSaved ? t(lang, "Job saved") : t(lang, "Removed from saved jobs"));
-                    }}
-                  />
-                ))}
+
+            {shown.length === 0 ? (
+              <div className="card results__empty">
+                <p>{loading ? "..." : copy.resultsEmpty}</p>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={clearAll}
+                >
+                  {copy.clearFilters}
+                </button>
               </div>
             ) : (
-              <div className="lv-empty">
-                <h3>{t(lang, "No jobs match those filters")}</h3>
-                <p>{t(lang, "Try adjusting your keywords or clearing a few filters.")}</p>
-                <div style={{ marginTop: 20 }}>
-                  <Button variant="secondary" onClick={clearAll}>
-                    {t(lang, "Clear filters")}
-                  </Button>
-                </div>
-              </div>
+              <JobLedger
+                jobs={shown}
+                lang={lang}
+                showSaveAction
+                savedMap={saved}
+                appliedMap={appliedMap}
+                onToggleSave={handleToggleSave}
+              />
             )}
-            {pages > 1 && (
-              <nav className="lv-pager" aria-label={t(lang, "Pagination")}>
+
+            {pages > 1 ? (
+              <nav className="pagination" aria-label={copy.pagination}>
                 <button
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  aria-label={t(lang, "Previous page")}
+                  type="button"
+                  className="button button--secondary"
+                  disabled={currentPage <= 1}
+                  onClick={() => {
+                    setPage(Math.max(1, currentPage - 1));
+                    window.scrollTo({ top: 200, behavior: "smooth" });
+                  }}
                 >
-                  ‹
+                  ← {copy.previousPage}
                 </button>
-                {getPageNumbers().map((num, i) =>
-                  num === "..." ? (
-                    <span key={`dots-${i}`} style={{ padding: "0 8px", opacity: 0.6, userSelect: "none" }}>
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={num}
-                      className={currentPage === num ? "active" : ""}
-                      aria-current={currentPage === num ? "page" : undefined}
-                      onClick={() => handlePageChange(num)}
-                    >
-                      {num}
-                    </button>
-                  )
-                )}
+                <span>
+                  {fillTemplate(copy.pageOf, { page: currentPage, pages })}
+                </span>
                 <button
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage === pages}
-                  aria-label={t(lang, "Next page")}
+                  type="button"
+                  className="button button--secondary"
+                  disabled={currentPage >= pages}
+                  onClick={() => {
+                    setPage(Math.min(pages, currentPage + 1));
+                    window.scrollTo({ top: 200, behavior: "smooth" });
+                  }}
                 >
-                  ›
+                  {copy.nextPage} →
                 </button>
               </nav>
-            )}
+            ) : null}
+
+            <p className="results__note">{copy.resultsCap}</p>
           </section>
         </div>
       </main>

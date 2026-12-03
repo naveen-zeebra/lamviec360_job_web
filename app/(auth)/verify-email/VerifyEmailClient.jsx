@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import Header from "../../../components/layout/Header";
-import Footer from "../../../components/layout/Footer";
+import EditorialAuthShell from "../../../components/auth/EditorialAuthShell";
 import Icon from "../../../components/ds/Icon";
 import { Button } from "../../../components/ds";
 import OtpInput from "../../../components/ds/OtpInput";
@@ -150,49 +149,47 @@ export default function VerifyEmailClient() {
 
   return (
     <>
-      <Header lang={lang} setLang={setLang} app="seeker" />
-      <main className="lv-simple-auth">
-        <div className="lv-simple-card">
-          <div className="lv-simple-icon">
-            <Icon name="mail-check" size={28} />
+      <EditorialAuthShell
+        lang={lang}
+        setLang={setLang}
+        app="seeker"
+        asideTitle={t(lang, "Verify Your Email")}
+        asideText={t(lang, "Confirming your address keeps applications, recruiter replies, and salary alerts protected.")}
+        bullets={[
+          t(lang, "Codes remain valid for 15 minutes."),
+          t(lang, "You can request a fresh code after the countdown ends."),
+        ]}
+        asideLinkHref="/login"
+        asideLinkLabel={t(lang, "Back to Login")}
+      >
+        <h1>{t(lang, "Verify your email")}</h1>
+        <p className="auth__lead">
+          {t(lang, "We sent a 6-digit code to")}{" "}
+          <strong>{email || t(lang, "your email")}</strong>.
+        </p>
+
+        {(deliveryWarning || devCode) && (
+          <div className="notice notice--warning mt-4" role="status">
+            {deliveryWarning && <div>{deliveryWarning}</div>}
+            {devCode && (
+              <div className="mt-2">
+                {t(lang, "Verification code")}: <strong>{devCode}</strong>
+              </div>
+            )}
           </div>
-          <div>
-            <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, marginBottom: 8 }}>
-              {t(lang, "Verify your email")}
-            </h1>
-            <p style={{ color: "var(--text-secondary)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-              {t(lang, "We sent a 6-digit code to")}{" "}
-              <strong style={{ color: "var(--text-primary)" }}>{email || t(lang, "your email")}</strong>.
-            </p>
+        )}
+
+        <form onSubmit={formik.handleSubmit} className="form" noValidate>
+          <div
+            className={expirySeconds > 0 ? "notice" : "notice notice--danger"}
+            role="status"
+          >
+            {expirySeconds > 0
+              ? `${t(lang, "Code expires in")}: ${formatExpiryTime(expirySeconds)}`
+              : t(lang, "Code expired. Please request a new code.")}
           </div>
 
-          <form onSubmit={formik.handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                padding: "6px 14px",
-                borderRadius: "var(--radius-pill, 9999px)",
-                background: expirySeconds > 0 ? "rgba(37, 99, 235, 0.08)" : "rgba(220, 38, 38, 0.08)",
-                border: expirySeconds > 0 ? "1px solid rgba(37, 99, 235, 0.2)" : "1px solid rgba(220, 38, 38, 0.2)",
-                color: expirySeconds > 0 ? "var(--text-brand, #2563eb)" : "#dc2626",
-                fontSize: "var(--text-xs, 12px)",
-                fontWeight: 600,
-                margin: "0 auto",
-                width: "fit-content",
-                transition: "all 0.2s ease",
-              }}
-            >
-              <Icon name={expirySeconds > 0 ? "clock" : "alert-circle"} size={14} />
-              <span>
-                {expirySeconds > 0
-                  ? `${t(lang, "Code expires in")}: ${formatExpiryTime(expirySeconds)}`
-                  : t(lang, "Code expired. Please request a new code.")}
-              </span>
-            </div>
-
+          <div className="otp">
             <OtpInput
               value={formik.values.code}
               onChange={(v) => {
@@ -200,53 +197,49 @@ export default function VerifyEmailClient() {
                 formik.setStatus(null);
               }}
             />
-
-            {formik.touched.code && formik.errors.code && (
-              <p className="lv-error" role="alert" style={{ color: "#dc2626", fontSize: 12, display: "flex", alignItems: "center", gap: 4, justifyContent: "center" }}>
-                <Icon name="alert-circle" size={14} />
-                <span>{formik.errors.code}</span>
-              </p>
-            )}
-
-            {formik.status && (
-              <p className="lv-error" role="alert" style={{ color: "#dc2626", fontSize: 13, display: "flex", alignItems: "center", gap: 6, lineHeight: 1.4 }}>
-                <Icon name="alert-circle" size={16} />
-                <span>{formik.status}</span>
-              </p>
-            )}
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={formik.isSubmitting}
-              style={{ width: "100%", justifyContent: "center" }}
-            >
-              {formik.isSubmitting ? t(lang, "Verifying...") : t(lang, "Verify Email")}
-            </Button>
-          </form>
-
-          <div style={{ textAlign: "center", fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-            {seconds > 0 ? (
-              <span>
-                {t(lang, "Resend code in")} {seconds}s
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={resend}
-                style={{ background: "none", border: "none", color: "var(--text-brand)", fontWeight: 700, cursor: "pointer", fontSize: "var(--text-sm)" }}
-              >
-                {t(lang, "Resend code")}
-              </button>
-            )}
-            <p style={{ marginTop: 8, fontSize: "var(--text-xs)", color: "var(--text-muted, #94a3b8)" }}>
-              {t(lang, "Verification codes are valid for 15 minutes.")}
-            </p>
           </div>
+
+          {formik.touched.code && formik.errors.code && (
+            <p className="field-error" role="alert" style={{ textAlign: "center" }}>
+              {formik.errors.code}
+            </p>
+          )}
+
+          {formik.status && (
+            <div className="notice notice--danger" role="alert">
+              {formik.status}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={formik.isSubmitting}
+            className="button"
+          >
+            {formik.isSubmitting ? t(lang, "Verifying...") : t(lang, "Verify Email")}
+          </button>
+        </form>
+
+        <div className="auth__alt">
+          {seconds > 0 ? (
+            <span>
+              {t(lang, "Resend code in")} {seconds}s
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={resend}
+              className="text-link"
+              style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
+            >
+              {t(lang, "Resend code")}
+            </button>
+          )}
+          <p className="field-help">
+            {t(lang, "Verification codes are valid for 15 minutes.")}
+          </p>
         </div>
-      </main>
-      <Footer lang={lang} setLang={setLang} app="seeker" />
+      </EditorialAuthShell>
       <Toast msg={toast} />
     </>
   );

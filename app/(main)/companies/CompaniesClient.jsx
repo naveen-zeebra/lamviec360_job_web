@@ -1,448 +1,258 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
-import { useRouter } from "next/navigation";
-
-import { Button, Select } from "../../../components/ds";
-
-import Icon from "../../../components/ds/Icon";
-
-import Reveal from "../../../components/ds/Reveal";
-
-import { useLang, t } from "../../../utils/lang";
-
-import Header from "../../../components/layout/Header";
-
-import Footer from "../../../components/layout/Footer";
-
-import PageHead from "../../../components/layout/PageHead";
-
-import CompanyCard from "../../../components/companies/CompanyCard";
-
-import Field from "../../../components/ds/Field";
-
-import Check from "../../../components/ds/Check";
-
-import { fetchPublicCompanies, fetchPublicJobs } from "../../../lib/api/publicApi";
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useLang } from "../../../utils/lang";
+import { Header, Footer } from "../../../components/container";
+import CompanyLogo from "../../../components/home/editorial/CompanyLogo";
+import {
+  EDITORIAL_COPY,
+  fillTemplate,
+  getLangCode,
+} from "../../../components/home/editorial/copy";
+import {
+  fetchPublicCompanies,
+  fetchPublicJobs,
+} from "../../../lib/api/publicApi";
 import { useMasterData, DEFAULT_MASTER_DATA } from "../../../lib/masterData";
-
-
-
-const FALLBACK_POPULAR_INDUSTRIES = ["All", ...DEFAULT_MASTER_DATA.industries];
-
-
 
 export default function CompaniesClient() {
   const { industries } = useMasterData();
-  const popularIndustries = [
-    "All",
-    ...((industries && industries.length > 0) ? industries : DEFAULT_MASTER_DATA.industries)
-  ];
+  const availableIndustries =
+    industries && industries.length > 0
+      ? industries
+      : DEFAULT_MASTER_DATA.industries;
 
   const [lang, setLang] = useLang();
-
-  const router = useRouter();
+  const copy = EDITORIAL_COPY[getLangCode(lang)];
 
   const [q, setQ] = useState("");
-
   const [ind, setInd] = useState("");
-
+  const [onlyHiring, setOnlyHiring] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-
   const [allCompanies, setAllCompanies] = useState([]);
-
   const [loading, setLoading] = useState(true);
 
-
-
   useEffect(() => {
-
+    let mounted = true;
     async function loadCompanies() {
-
       setLoading(true);
-
       try {
-
-        const companiesData = await fetchPublicCompanies({
-
-          search: q || undefined,
-
-          industry: ind || undefined,
-
-          verified_only: verifiedOnly || undefined,
-
-        });
-
-
-
+        const companiesData = await fetchPublicCompanies();
+        if (!mounted) return;
         if (Array.isArray(companiesData) && companiesData.length > 0) {
-
           setAllCompanies(companiesData);
-
         } else {
-
-          // Fallback to extracting from jobs if company directory is cold-starting
-
-          const data = await fetchPublicJobs();
-
-          if (Array.isArray(data)) {
-
-            const unique = [];
-
-            const seen = new Set();
-
-            data.forEach((j) => {
-
-              const cName = j.company_name || j.company?.company_name || j.company;
-
-              if (cName && !seen.has(cName)) {
-
-                seen.add(cName);
-
-                unique.push({
-
-                  id: j.company_id || cName,
-
-                  name: cName,
-
-                  company_name: cName,
-
-                  logo_url: j.company_logo || "",
-
-                  verified: true,
-
-                  industry: j.department || "Technology",
-
-                  open_jobs_count: data.filter(
-
-                    (jb) => (jb.company_name || jb.company?.company_name || jb.company) === cName
-
-                  ).length,
-
-                  location: j.location,
-
-                  city: j.city || "Vietnam",
-
-                  tagline: "Hiring top talent on LàmViệc360",
-
-                });
-
-              }
-
-            });
-
-            setAllCompanies(unique);
-
-          }
-
+          const jobsData = await fetchPublicJobs();
+          if (!mounted || !Array.isArray(jobsData)) return;
+          const unique = [];
+          const seen = new Set();
+          jobsData.forEach((j) => {
+            const cName = j.company_name || j.company?.company_name || j.company;
+            if (cName && !seen.has(cName)) {
+              seen.add(cName);
+              unique.push({
+                id: j.company_id || cName,
+                name: cName,
+                company_name: cName,
+                logo_url: j.company_logo || "",
+                verified: true,
+                industry: j.industry || j.department || "Technology",
+                open_jobs_count: jobsData.filter(
+                  (jb) =>
+                    (jb.company_name || jb.company?.company_name || jb.company) ===
+                    cName
+                ).length,
+                location: j.location,
+                city: j.city || "Vietnam",
+                tagline: "",
+              });
+            }
+          });
+          setAllCompanies(unique);
         }
-
       } catch (e) {
-
         console.warn("Failed to load companies:", e);
-
       } finally {
-
-        setLoading(false);
-
+        if (mounted) setLoading(false);
       }
-
     }
-
     loadCompanies();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  }, [q, ind, verifiedOnly]);
+  const list = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return allCompanies.filter((c) => {
+      if (!c || c.is_public === false) return false;
+      const name = String(c.company_name || c.name || "").toLowerCase();
+      const industryText = String(c.industry || "").toLowerCase();
+      const openings = Number(c.open_jobs_count ?? c.openJobs ?? 0);
 
+      if (onlyHiring && openings <= 0) return false;
+      if (verifiedOnly && !c.verified) return false;
+      if (ind && industryText !== ind.toLowerCase()) return false;
+      if (query && !name.includes(query) && !industryText.includes(query)) {
+        return false;
+      }
+      return true;
+    });
+  }, [allCompanies, q, ind, onlyHiring, verifiedOnly]);
 
-
-  const inds = [
-
-    ...new Set(
-
-      allCompanies
-
-        .map((c) => c.industry)
-
-        .filter(Boolean)
-
-    ),
-
-  ];
-
-
-
-  const list = allCompanies.filter(
-
-    (c) =>
-
-      c.is_public !== false &&
-
-      (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (c.tagline && c.tagline.toLowerCase().includes(q.toLowerCase()))) &&
-
-      (!ind || c.industry === ind) &&
-
-      (!verifiedOnly || c.verified)
-
-  );
-
-
-
-  const featuredCompanies = allCompanies.filter((c) => c.is_featured && c.is_public !== false);
-
-
+  const resetFilters = () => {
+    setQ("");
+    setInd("");
+    setOnlyHiring(false);
+    setVerifiedOnly(false);
+  };
 
   return (
-
     <>
-
       <Header lang={lang} setLang={setLang} app="seeker" />
-
-      <main>
-
-        <PageHead
-
-          lang={lang}
-
-          crumb={t(lang, "Companies")}
-
-          title={t(lang, "Discover companies you can trust.")}
-
-          desc={t(lang, "Explore opportunities from companies reviewed and approved by LàmViệc360.")}
-
-        >
-
-          <form className="lv-search-bar" onSubmit={(e) => e.preventDefault()}>
-
-            <div className="lv-search-field">
-
-              <Icon name="search" size={18} />
-
-              <input
-
-                type="text"
-
-                value={q}
-
-                onChange={(e) => setQ(e.target.value)}
-
-                placeholder={t(lang, "Search by company name")}
-
-                aria-label={t(lang, "Search by company name")}
-
-              />
-
+      <main id="main" className="public-content lv-editorial-page">
+        <div className="container public-chapter">
+          <header className="page-head">
+            <div>
+              <p className="kicker">{copy.companiesKicker}</p>
+              <h1>{copy.companiesTitle}</h1>
+              <p>{copy.companiesDesc}</p>
             </div>
+          </header>
 
-          </form>
-
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "var(--space-4)" }}>
-
-            {popularIndustries.map((industryName) => {
-
-              const active = (!ind && industryName === "All") || ind === industryName;
-
-              return (
-
-                <button
-
-                  key={industryName}
-
-                  type="button"
-
-                  onClick={() => setInd(industryName === "All" ? "" : industryName)}
-
-                  style={{
-
-                    padding: "6px 14px",
-
-                    borderRadius: "9999px",
-
-                    fontSize: "12px",
-
-                    fontWeight: 600,
-
-                    cursor: "pointer",
-
-                    border: active ? "1.5px solid var(--blue-600)" : "1px solid var(--border-default)",
-
-                    backgroundColor: active ? "var(--blue-50)" : "var(--surface-card)",
-
-                    color: active ? "var(--blue-700)" : "var(--text-secondary)",
-
-                    transition: "all 0.15s ease",
-
-                  }}
-
-                >
-
-                  {industryName === "All" ? t(lang, "All Industries") : t(lang, industryName)}
-
-                </button>
-
-              );
-
-            })}
-
-          </div>
-
-
-
-          <div style={{ marginTop: "var(--space-4)" }}>
-
-            <Check label={t(lang, "Show verified companies only")} checked={verifiedOnly} onChange={() => setVerifiedOnly((v) => !v)} />
-
-          </div>
-
-        </PageHead>
-
-
-
-        {featuredCompanies.length > 0 && !ind && !q && (
-
-          <section className="lv-section" style={{ paddingTop: 36, paddingBottom: 12 }}>
-
-            <div className="lv-spotlight-box">
-
-              <div className="flex items-center gap-2 mb-3">
-
-                <Icon name="sparkles" size={16} style={{ color: "var(--blue-600)" }} />
-
-                <h3 style={{ fontSize: "var(--text-base)", fontWeight: 700, margin: 0 }}>
-
-                  {t(lang, "Featured Employers on LàmViệc360")}
-
-                </h3>
-
+          <div className="stack" style={{ marginTop: "24px" }}>
+            <div
+              className="filters-bar"
+              role="search"
+              aria-label={copy.companiesTitle}
+            >
+              <div className="field" style={{ flex: "1 1 320px", minWidth: 240 }}>
+                <label htmlFor="companies-search">
+                  {copy.searchCompaniesLabel}
+                </label>
+                <input
+                  id="companies-search"
+                  name="q"
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={copy.searchCompaniesLabel}
+                />
               </div>
 
-              <div className="lv-company-grid">
-
-                {featuredCompanies.slice(0, 3).map((c) => (
-
-                  <CompanyCard key={c.id} c={c} lang={lang} />
-
-                ))}
-
+              <div className="field" style={{ flex: "0 1 220px", minWidth: 180 }}>
+                <label htmlFor="companies-industry">{copy.industryLabel}</label>
+                <select
+                  id="companies-industry"
+                  value={ind}
+                  onChange={(e) => setInd(e.target.value)}
+                >
+                  <option value="">{copy.industryAll}</option>
+                  {availableIndustries.map((industryName) => (
+                    <option key={industryName} value={industryName}>
+                      {industryName}
+                    </option>
+                  ))}
+                </select>
               </div>
 
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={onlyHiring}
+                  onChange={(e) => setOnlyHiring(e.target.checked)}
+                />
+                <span>{copy.onlyHiringNow}</span>
+              </label>
+
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={verifiedOnly}
+                  onChange={(e) => setVerifiedOnly(e.target.checked)}
+                />
+                <span>{copy.verifiedOnlyLabel}</span>
+              </label>
             </div>
 
-          </section>
+            <p className="muted small" role="status">
+              {loading && allCompanies.length === 0
+                ? copy.loadingCompanies
+                : fillTemplate(copy.companiesCount, { count: list.length })}
+            </p>
 
-        )}
+            {loading && allCompanies.length === 0 ? null : list.length === 0 ? (
+              <div className="empty">
+                <h3>{copy.noCompanyFound}</h3>
+                <p>{copy.noCompanyFoundDesc}</p>
+                {(q || ind || onlyHiring || verifiedOnly) && (
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    onClick={resetFilters}
+                  >
+                    {copy.clearFilters}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ul className="company-ledger">
+                {list.map((c) => {
+                  const companyName = c.company_name || c.name || "Company";
+                  const openings = Number(c.open_jobs_count ?? c.openJobs ?? 0);
+                  const href = `/companies/${encodeURIComponent(c.id || companyName)}`;
+                  const metaParts = [c.industry, c.city].filter(Boolean);
 
+                  return (
+                    <li key={c.id || companyName}>
+                      <Link href={href}>
+                        <span className="row" style={{ gap: 12 }}>
+                          <CompanyLogo
+                            name={companyName}
+                            logoUrl={c.logo_url}
+                            size={36}
+                            decorative
+                          />
+                          <span className="company-ledger__title">
+                            {companyName}
+                          </span>
+                        </span>
 
+                        <span className="muted">
+                          {metaParts.length > 0
+                            ? metaParts.join(" · ")
+                            : copy.noOpenPositions}
+                        </span>
 
-        <section className="lv-section" style={{ paddingTop: 36 }}>
-
-          <div className="lv-results-bar">
-
-            <div className="lv-results-count">
-
-              <strong>{list.length}</strong> {t(lang, "companies")}
-
-            </div>
-
+                        <span className="row">
+                          {c.verified ? (
+                            <span className="chip chip--brand">
+                              {copy.verifiedBadge}
+                            </span>
+                          ) : null}
+                          <span
+                            className={
+                              openings > 0 ? "chip chip--success" : "chip"
+                            }
+                          >
+                            {openings > 0
+                              ? openings === 1
+                                ? copy.openingOne
+                                : fillTemplate(copy.openings, { n: openings })
+                              : copy.noOpenPositions}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
-
-          {loading ? (
-
-            <div style={{ padding: "48px 0", textAlign: "center", color: "var(--text-tertiary)" }}>
-
-              <p>{t(lang, "Loading verified companies...")}</p>
-
-            </div>
-
-          ) : list.length ? (
-
-            <div className="lv-company-grid">
-
-              {list.map((c) => (
-
-                <Reveal key={c.id}>
-
-                  <CompanyCard c={c} lang={lang} />
-
-                </Reveal>
-
-              ))}
-
-            </div>
-
-          ) : (
-
-            <div className="lv-empty">
-
-              <h3>{t(lang, "No companies found")}</h3>
-
-              <p>{t(lang, "Try adjusting your search keywords or industry filters.")}</p>
-
-              {(q || ind || verifiedOnly) && (
-
-                <Button
-
-                  variant="secondary"
-
-                  size="sm"
-
-                  style={{ marginTop: 16 }}
-
-                  onClick={() => {
-
-                    setQ("");
-
-                    setInd("");
-
-                    setVerifiedOnly(false);
-
-                  }}
-
-                >
-
-                  {t(lang, "Reset all filters")}
-
-                </Button>
-
-              )}
-
-            </div>
-
-          )}
-
-        </section>
-
-        <Reveal as="section" className="lv-final-cta lv-final-cta-navy">
-
-          <h2>{t(lang, "Is your company hiring?")}</h2>
-
-          <p>{t(lang, "Register, get verified and start posting jobs on LàmViệc360.")}</p>
-
-          <div className="lv-final-cta-buttons">
-
-            <Button variant="primary" size="lg" onClick={() => router.push("/company-register")}>
-
-              {t(lang, "Register Your Company")}
-
-            </Button>
-
-            <Button variant="ghost" size="lg" style={{ color: "var(--text-inverse)", border: "1.5px solid rgba(255,255,255,0.5)" }} onClick={() => router.push("/employers")}>
-
-              {t(lang, "For Employers")}
-
-            </Button>
-
-          </div>
-
-        </Reveal>
-
+        </div>
       </main>
-
       <Footer lang={lang} setLang={setLang} app="seeker" />
-
     </>
-
   );
-
 }
-

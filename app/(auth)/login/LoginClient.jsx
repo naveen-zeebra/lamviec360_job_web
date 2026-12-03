@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { Input } from "../../../components/ds";
-import Icon from "../../../components/ds/Icon";
 import { useLang, t } from "../../../utils/lang";
 import Toast, { useToast } from "../../../components/ds/Toast";
-import NaukriShell from "../../../components/auth/NaukriShell";
+import EditorialAuthShell from "../../../components/auth/EditorialAuthShell";
 import SocialAuthButtons from "../../../components/auth/SocialAuthButtons";
 import { login } from "../../../lib/seekerStore";
 
@@ -59,133 +58,125 @@ export default function LoginClient() {
 
   return (
     <>
-      <NaukriShell
+      <EditorialAuthShell
         lang={lang}
         setLang={setLang}
         app="seeker"
-        title={t(lang, "New to LàmViệc360?")}
+        asideTitle={t(lang, "New to LàmViệc360?")}
+        asideText={t(lang, "Create a candidate profile once to apply cleanly and track every response.")}
         bullets={bullets}
-        ctaText={t(lang, "Register for Free")}
-        ctaHref={rawRedirect ? `/register?redirect=${encodeURIComponent(targetRedirect)}` : "/register"}
+        asideLinkHref={rawRedirect ? `/register?redirect=${encodeURIComponent(targetRedirect)}` : "/register"}
+        asideLinkLabel={t(lang, "Register for Free")}
+        secondaryLinkHref="/jobs"
+        secondaryLinkLabel={t(lang, "Browse verified jobs")}
       >
-        <form onSubmit={formik.handleSubmit}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6, display: "block" }}>
-              {t(lang, "Email")}
-            </label>
-            <Input
-              id="email"
-              name="email"
-              type="text"
-              value={formik.values.email}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              placeholder="name@example.com"
-            />
+        <h1>{t(lang, "Login")}</h1>
+        <p className="auth__lead">
+          {t(lang, "Sign in with your candidate email and password to track applications and saved roles.")}
+        </p>
+
+        <form onSubmit={formik.handleSubmit} className="form" noValidate>
+          <div>
+            <div
+              className="field"
+              data-invalid={formik.touched.email && formik.errors.email ? "true" : undefined}
+            >
+              <label htmlFor="email">{t(lang, "Email")}</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={formik.values.email}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                placeholder="name@example.com"
+              />
+            </div>
             {formik.touched.email && formik.errors.email && (
-              <p style={{ color: "#dc2626", fontSize: 12, marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
-                <Icon name="alert-circle" size={13} />
-                <span>{formik.errors.email}</span>
+              <p className="field-error" role="alert">
+                {formik.errors.email}
               </p>
             )}
           </div>
 
-          <div style={{ marginBottom: 8 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6, display: "block" }}>
-              {t(lang, "Password")}
-            </label>
-            <div style={{ position: "relative" }}>
-              <Input
-                id="password"
-                name="password"
-                type={showPw ? "text" : "password"}
-                value={formik.values.password}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                placeholder="••••••••"
-              />
-              <div
-                onClick={() => setShowPw(!showPw)}
-                style={{
-                  position: "absolute",
-                  right: 12,
-                  top: 12,
-                  fontSize: 13,
-                  color: "#4f46e5",
-                  cursor: "pointer",
-                  fontWeight: 500
-                }}
-              >
-                {showPw ? t(lang, "Hide") : t(lang, "Show")}
+          <div>
+            <div
+              className="field"
+              data-invalid={formik.touched.password && formik.errors.password ? "true" : undefined}
+            >
+              <label htmlFor="password">{t(lang, "Password")}</label>
+              <div className="field__input-wrap">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPw ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={formik.values.password}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  className="field__toggle"
+                  onClick={() => setShowPw(!showPw)}
+                >
+                  {showPw ? t(lang, "Hide") : t(lang, "Show")}
+                </button>
               </div>
             </div>
             {formik.touched.password && formik.errors.password && (
-              <p style={{ color: "#dc2626", fontSize: 12, marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
-                <Icon name="alert-circle" size={13} />
-                <span>{formik.errors.password}</span>
+              <p className="field-error" role="alert">
+                {formik.errors.password}
               </p>
             )}
           </div>
 
           {formik.status && (
-            <div role="alert" style={{ margin: "10px 0", color: "#dc2626", fontSize: 13, display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <Icon name="alert-circle" size={16} />
-                <span>{formik.status}</span>
-              </div>
-              {(formik.status.toLowerCase().includes("verify") || formik.status.toLowerCase().includes("activate")) && (
-                <a
-                  href={`/verify-email?email=${encodeURIComponent(formik.values.email.trim())}`}
-                  style={{ color: "#2563eb", fontWeight: 600, textDecoration: "underline", marginLeft: 22, fontSize: 12 }}
-                >
-                  {t(lang, "Click here to verify your email address →")}
-                </a>
+            <div
+              role="alert"
+              className={
+                formik.status.toLowerCase().includes("verify") ||
+                formik.status.toLowerCase().includes("activate")
+                  ? "notice notice--warning"
+                  : "notice notice--danger"
+              }
+            >
+              <div>{formik.status}</div>
+              {(formik.status.toLowerCase().includes("verify") ||
+                formik.status.toLowerCase().includes("activate")) && (
+                <div className="mt-2">
+                  <Link
+                    href={`/verify-email?email=${encodeURIComponent(formik.values.email.trim())}`}
+                    className="text-link"
+                  >
+                    {t(lang, "Click here to verify your email address →")}
+                  </Link>
+                </div>
               )}
             </div>
           )}
 
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 20 }}>
-            <a
-              href="/forgot-password"
-              onClick={(e) => {
-                e.preventDefault();
-                router.push("/forgot-password");
-              }}
-              style={{ fontSize: 12, color: "#4f46e5", fontWeight: 500 }}
-            >
+          <div className="form-row-between">
+            <span />
+            <Link href="/forgot-password" className="text-link">
               {t(lang, "Forgot Password?")}
-            </a>
+            </Link>
           </div>
 
           <button
             type="submit"
             disabled={formik.isSubmitting}
-            className="lv-reg-submit"
-            style={{
-              width: "100%",
-              padding: "12px",
-              color: "#fff",
-              border: "none",
-              borderRadius: "8px",
-              fontSize: 16,
-              fontWeight: 600,
-              background: formik.isSubmitting ? "#93c5fd" : "#3b82f6",
-              cursor: formik.isSubmitting ? "not-allowed" : "pointer"
-            }}
+            className="button lv-reg-submit"
           >
             {formik.isSubmitting ? t(lang, "Logging in...") : t(lang, "Login")}
           </button>
 
-          {/* Social Auth Divider */}
-          <div style={{ display: "flex", alignItems: "center", margin: "22px 0 16px", gap: 12 }}>
-            <div style={{ flex: 1, height: 1, backgroundColor: "#e2e8f0" }} />
-            <span style={{ fontSize: 12, color: "#64748b", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              {t(lang, "or continue with")}
-            </span>
-            <div style={{ flex: 1, height: 1, backgroundColor: "#e2e8f0" }} />
+          <div className="divider">
+            <span>{t(lang, "or continue with")}</span>
           </div>
 
-          {/* Google, Zalo, LinkedIn, Facebook OAuth */}
           <SocialAuthButtons
             layout="grid"
             actionText="Sign in with"
@@ -198,7 +189,16 @@ export default function LoginClient() {
           />
         </form>
 
-      </NaukriShell>
+        <p className="auth__alt">
+          {t(lang, "New to LàmViệc360?")}{" "}
+          <Link
+            href={rawRedirect ? `/register?redirect=${encodeURIComponent(targetRedirect)}` : "/register"}
+            className="text-link"
+          >
+            {t(lang, "Register for Free")}
+          </Link>
+        </p>
+      </EditorialAuthShell>
       <Toast msg={toast} />
     </>
   );
