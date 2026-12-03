@@ -1,6 +1,6 @@
 "use client";
 
-import Icon from "../ds/Icon";
+import Icon from "../../components/ds/Icon";
 import { trackBannerClick } from "../../lib/api/bannerApi";
 
 export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" }) {

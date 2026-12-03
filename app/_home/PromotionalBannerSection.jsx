@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchActiveBanners, trackBannerClick } from "../../lib/api/bannerApi";
-import Icon from "../ds/Icon";
+import Icon from "../../components/ds/Icon";
 
 export default function PromotionalBannerSection({
   lang = "VN",

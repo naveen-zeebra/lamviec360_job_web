@@ -6,8 +6,8 @@ import { useRouter, useParams } from "next/navigation";
 import Icon from "../../../../components/ds/Icon";
 import Toast, { useToast } from "../../../../components/ds/Toast";
 import { Header, Footer } from "../../../../components/container";
-import CompanyLogo from "../../../../components/home/editorial/CompanyLogo";
-import SkillMatchBlock from "../../../../components/home/editorial/SkillMatchBlock";
+import CompanyLogo from "../../../../components/editorial/CompanyLogo";
+import SkillMatchBlock from "../../../../components/editorial/SkillMatchBlock";
 import {
   EDITORIAL_COPY,
   fillTemplate,
@@ -15,7 +15,7 @@ import {
   getLangCode,
   isVietnamese,
   jobDetailHref,
-} from "../../../../components/home/editorial/copy";
+} from "../../../../components/editorial/copy";
 import { useLang, t } from "../../../../utils/lang";
 import { FILTER_VI } from "../../../../lib/data";
 import {

@@ -1,5 +1,5 @@
-import { EMPLOYER_URL } from "../../../lib/api/client";
-import { EDITORIAL_COPY, getLangCode } from "./copy";
+import { EMPLOYER_URL } from "../../lib/api/client";
+import { EDITORIAL_COPY, getLangCode } from "../../components/editorial/copy";
 
 export default function EmployerPanel({ lang = "EN" }) {
   const copy = EDITORIAL_COPY[getLangCode(lang)];

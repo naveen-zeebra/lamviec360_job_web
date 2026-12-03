@@ -2,13 +2,13 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import JobLedger from "./JobLedger";
+import JobLedger from "../../components/editorial/JobLedger";
 import {
   EDITORIAL_COPY,
   getLangCode,
   isVietnamese,
   numericSalaryHint,
-} from "./copy";
+} from "../../components/editorial/copy";
 
 export default function JobLedgerSection({
   lang = "EN",

@@ -11,7 +11,7 @@ import {
   monogramOf,
   numericSalaryHint,
   parseJobSalaryRange,
-} from "../components/home/editorial/copy.js";
+} from "../components/editorial/copy.js";
 
 assert.equal(monogramOf("Tre Xanh Software"), "TX");
 assert.equal(monogramOf("VNG"), "VN");

@@ -8,7 +8,7 @@ import {
   OFFER_GUIDE,
   OFFER_GUIDE_DATE,
   getLangCode,
-} from "../../../components/home/editorial/copy";
+} from "../../../components/editorial/copy";
 import "../../landing-editorial.css";
 
 export default function OfferGuideClient() {

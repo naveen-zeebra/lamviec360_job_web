@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import CompanyLogo from "./CompanyLogo";
-import { EDITORIAL_COPY, fillTemplate, getLangCode } from "./copy";
-import { ChevronIcon, PauseIcon, PlayIcon } from "./EditorialIcons";
+import CompanyLogo from "../../components/editorial/CompanyLogo";
+import { EDITORIAL_COPY, fillTemplate, getLangCode } from "../../components/editorial/copy";
+import { ChevronIcon, PauseIcon, PlayIcon } from "../../components/editorial/EditorialIcons";
 
 const AUTO_ADVANCE_MS = 5000;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";

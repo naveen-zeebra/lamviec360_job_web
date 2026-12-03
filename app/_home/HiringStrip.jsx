@@ -1,6 +1,6 @@
 import Link from "next/link";
-import CompanyLogo from "./CompanyLogo";
-import { EDITORIAL_COPY, getLangCode } from "./copy";
+import CompanyLogo from "../../components/editorial/CompanyLogo";
+import { EDITORIAL_COPY, getLangCode } from "../../components/editorial/copy";
 
 /**
  * Looping marquee ticker. Only the first copy of the items is exposed to

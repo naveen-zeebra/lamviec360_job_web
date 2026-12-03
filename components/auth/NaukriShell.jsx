@@ -27,7 +27,7 @@ export default function NaukriShell({ lang, setLang, app, title, bullets, ctaTex
             </Link>
             <div className="flex-1" />
             <div className="text-center opacity-80">
-              <img src="/logo-cropped.png" alt="Logo" className="h-[60px] object-contain opacity-10" />
+              <img src="/brand/lockup-horizontal-white.svg" alt="LàmViệc360" className="h-[60px] object-contain opacity-20" />
             </div>
           </div>
 

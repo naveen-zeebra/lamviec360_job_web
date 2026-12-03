@@ -4,12 +4,12 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useLang } from "../../../utils/lang";
 import { Header, Footer } from "../../../components/container";
-import CompanyLogo from "../../../components/home/editorial/CompanyLogo";
+import CompanyLogo from "../../../components/editorial/CompanyLogo";
 import {
   EDITORIAL_COPY,
   fillTemplate,
   getLangCode,
-} from "../../../components/home/editorial/copy";
+} from "../../../components/editorial/copy";
 import {
   fetchPublicCompanies,
   fetchPublicJobs,

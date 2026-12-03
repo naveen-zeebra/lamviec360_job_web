@@ -6,8 +6,8 @@ import {
   trackHomepageEventClick,
 } from "../../lib/api/eventsApi";
 import EventDetailsModal from "./EventDetailsModal";
-import { EDITORIAL_COPY, getLangCode, isVietnamese } from "./editorial/copy";
-import { ExternalIcon } from "./editorial/EditorialIcons";
+import { EDITORIAL_COPY, getLangCode, isVietnamese } from "../../components/editorial/copy";
+import { ExternalIcon } from "../../components/editorial/EditorialIcons";
 
 const CARD_STYLES = [
   {

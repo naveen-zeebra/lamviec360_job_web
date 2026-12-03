@@ -1,20 +1,20 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useLang } from "../../utils/lang";
-import { Header, Footer } from "../container";
-import HeroEditorial from "./editorial/HeroEditorial";
-import LeadFeature from "./editorial/LeadFeature";
-import HiringStrip from "./editorial/HiringStrip";
-import JobLedgerSection from "./editorial/JobLedgerSection";
-import EmployerSlider from "./editorial/EmployerSlider";
-import { Advertisements, PlatformTools } from "./editorial/CommercialSection";
-import MonthlyEventsSection from "./MonthlyEventsSection";
-import EmployerPanel from "./editorial/EmployerPanel";
-import { EDITORIAL_COPY, getLangCode, isVietnamese } from "./editorial/copy";
-import { EMPLOYER_URL } from "../../lib/api/client";
-import { fetchPublicCompanies, fetchPublicJobs } from "../../lib/api/publicApi";
-import "../../app/landing-editorial.css";
+import { useLang } from "../utils/lang";
+import { Header, Footer } from "../components/container";
+import HeroEditorial from "./_home/HeroEditorial";
+import LeadFeature from "./_home/LeadFeature";
+import HiringStrip from "./_home/HiringStrip";
+import JobLedgerSection from "./_home/JobLedgerSection";
+import EmployerSlider from "./_home/EmployerSlider";
+import { Advertisements, PlatformTools } from "./_home/CommercialSection";
+import MonthlyEventsSection from "./_home/MonthlyEventsSection";
+import EmployerPanel from "./_home/EmployerPanel";
+import { EDITORIAL_COPY, getLangCode, isVietnamese } from "../components/editorial/copy";
+import { EMPLOYER_URL } from "../lib/api/client";
+import { fetchPublicCompanies, fetchPublicJobs } from "../lib/api/publicApi";
+import "./landing-editorial.css";
 
 function buildCompaniesAndSlides(jobsData, companiesData, isVi) {
   const companyMap = new Map();
@@ -136,8 +136,8 @@ export default function HomeClient() {
 
   const now = new Date();
   const currentMonth = {
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
+    year: now.getUTCFullYear(),
+    month: now.getUTCMonth() + 1,
   };
 
   return (

@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import Toast, { useToast } from "../../../components/ds/Toast";
 import { useLang } from "../../../utils/lang";
 import { Header, Footer } from "../../../components/container";
-import JobLedger from "../../../components/home/editorial/JobLedger";
-import ResumeRecommendations from "../../../components/home/editorial/ResumeRecommendations";
+import JobLedger from "../../../components/editorial/JobLedger";
+import ResumeRecommendations from "../../../components/editorial/ResumeRecommendations";
 import {
   EDITORIAL_COPY,
   MAJOR_CITIES,
@@ -15,7 +15,7 @@ import {
   isVietnamese,
   numericSalaryHint,
   parseJobSalaryRange,
-} from "../../../components/home/editorial/copy";
+} from "../../../components/editorial/copy";
 import { FILTER_VI } from "../../../lib/data";
 import {
   isSaved,

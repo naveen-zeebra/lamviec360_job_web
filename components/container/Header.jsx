@@ -19,7 +19,7 @@ import {
   CheckIcon,
   GlobeIcon,
   MenuIcon,
-} from "../home/editorial/EditorialIcons";
+} from "../editorial/EditorialIcons";
 
 /* ─── Underline hover style injected once ───────────────────────────── */
 const NAV_LINK_BASE =
@@ -564,9 +564,9 @@ export default function Header({
             aria-label={t(lang, "LàmViệc360 — Home")}
           >
             <img
-              src="/logo-cropped.png"
+              src="/brand/lockup-horizontal.svg"
               alt="LàmViệc360"
-              className="block h-[26px] w-auto transition-transform hover:scale-[1.03]"
+              className="block h-[30px] w-auto transition-transform hover:scale-[1.03]"
             />
           </Link>
 

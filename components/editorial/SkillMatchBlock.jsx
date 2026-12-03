@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Icon from "../../ds/Icon";
+import Icon from "../ds/Icon";
 import { computeSkillMatch, isVietnamese } from "./copy";
 
 /**

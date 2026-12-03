@@ -2,13 +2,13 @@
 
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
-import Icon from "../../ds/Icon";
-import { getProfile } from "../../../lib/seekerStore";
-import { validateResumeFile } from "../../../utils/fileValidation";
+import Icon from "../ds/Icon";
+import { getProfile } from "../../lib/seekerStore";
+import { validateResumeFile } from "../../utils/fileValidation";
 import {
   extractTextFromPdfDataUrl,
   parseStructuredResumeData,
-} from "../../../utils/resumeParser";
+} from "../../utils/resumeParser";
 import {
   EDITORIAL_COPY,
   fillTemplate,

@@ -4,13 +4,13 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header, Footer } from "../../../../components/container";
-import CompanyLogo from "../../../../components/home/editorial/CompanyLogo";
-import JobLedger from "../../../../components/home/editorial/JobLedger";
+import CompanyLogo from "../../../../components/editorial/CompanyLogo";
+import JobLedger from "../../../../components/editorial/JobLedger";
 import {
   EDITORIAL_COPY,
   getLangCode,
   isVietnamese,
-} from "../../../../components/home/editorial/copy";
+} from "../../../../components/editorial/copy";
 import { useLang, t } from "../../../../utils/lang";
 import { fetchPublicCompanyDetail } from "../../../../lib/api/publicApi";
 

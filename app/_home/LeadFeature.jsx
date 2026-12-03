@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EDITORIAL_COPY, OFFER_GUIDE, OFFER_GUIDE_DATE, getLangCode } from "./copy";
+import { EDITORIAL_COPY, OFFER_GUIDE, OFFER_GUIDE_DATE, getLangCode } from "../../components/editorial/copy";
 
 export default function LeadFeature({ lang = "EN" }) {
   const code = getLangCode(lang);

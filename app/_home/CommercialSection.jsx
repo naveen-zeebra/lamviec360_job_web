@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { fetchActiveBanners, trackBannerClick } from "../../../lib/api/bannerApi";
-import { EMPLOYER_URL } from "../../../lib/api/client";
-import CompanyLogo from "./CompanyLogo";
-import { EDITORIAL_COPY, getLangCode, isVietnamese } from "./copy";
-import { ExternalIcon } from "./EditorialIcons";
+import { fetchActiveBanners, trackBannerClick } from "../../lib/api/bannerApi";
+import { EMPLOYER_URL } from "../../lib/api/client";
+import CompanyLogo from "../../components/editorial/CompanyLogo";
+import { EDITORIAL_COPY, getLangCode, isVietnamese } from "../../components/editorial/copy";
+import { ExternalIcon } from "../../components/editorial/EditorialIcons";
 
 function BannerCard({ banner, index, lang, copy }) {
   const isVi = isVietnamese(lang);

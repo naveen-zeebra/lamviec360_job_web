@@ -19,7 +19,7 @@ export default function SeekerShell({ children }) {
       <>
         <header className="sticky top-0 z-[100] border-b border-line bg-white/90 px-6 py-3.5 backdrop-blur-[6px]">
           <div className="mx-auto flex max-w-[900px] items-center justify-between">
-            <img src="/logo-cropped.png" alt="LàmViệc360" className="block h-[26px] w-auto" />
+            <img src="/brand/lockup-horizontal.svg" alt="LàmViệc360" className="block h-[30px] w-auto" />
             <Link href="/dashboard" className="text-sm font-semibold no-underline">
               {t(lang, "Save & exit")}
             </Link>

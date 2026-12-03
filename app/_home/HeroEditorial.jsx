@@ -3,16 +3,16 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMasterData, DEFAULT_MASTER_DATA } from "../../../lib/masterData";
-import { FILTER_VI } from "../../../lib/data";
+import { useMasterData, DEFAULT_MASTER_DATA } from "../../lib/masterData";
+import { FILTER_VI } from "../../lib/data";
 import {
   EDITORIAL_COPY,
   EDITORIAL_SALARY_BANDS,
   MAJOR_CITIES,
   getLangCode,
   isVietnamese,
-} from "./copy";
-import { SearchIcon } from "./EditorialIcons";
+} from "../../components/editorial/copy";
+import { SearchIcon } from "../../components/editorial/EditorialIcons";
 
 export default function HeroEditorial({ lang = "EN", month }) {
   const router = useRouter();
@@ -20,12 +20,15 @@ export default function HeroEditorial({ lang = "EN", month }) {
   const copy = EDITORIAL_COPY[getLangCode(lang)];
   const { jobTypes, industries, locations } = useMasterData();
 
-  const availableLocations =
-    locations && locations.length > 0 ? locations : DEFAULT_MASTER_DATA.locations;
-  const availableIndustries =
-    industries && industries.length > 0 ? industries : DEFAULT_MASTER_DATA.industries;
-  const availableTypes =
-    jobTypes && jobTypes.length > 0 ? jobTypes : DEFAULT_MASTER_DATA.jobTypes;
+  const availableLocations = Array.from(
+    new Set(locations && locations.length > 0 ? locations : DEFAULT_MASTER_DATA.locations)
+  );
+  const availableIndustries = Array.from(
+    new Set(industries && industries.length > 0 ? industries : DEFAULT_MASTER_DATA.industries)
+  );
+  const availableTypes = Array.from(
+    new Set(jobTypes && jobTypes.length > 0 ? jobTypes : DEFAULT_MASTER_DATA.jobTypes)
+  );
 
   const cities = availableLocations.filter((loc) => MAJOR_CITIES.has(loc));
   const provinces = availableLocations.filter((loc) => !MAJOR_CITIES.has(loc));

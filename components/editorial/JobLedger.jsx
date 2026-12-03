@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Icon from "../../ds/Icon";
-import { FILTER_VI } from "../../../lib/data";
+import Icon from "../ds/Icon";
+import { FILTER_VI } from "../../lib/data";
 import CompanyLogo from "./CompanyLogo";
 import {
   EDITORIAL_COPY,

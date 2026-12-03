@@ -179,9 +179,9 @@ export default function Footer({ lang, setLang, app = "seeker", editorial = true
       <div className="mx-auto grid max-w-[1200px] grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-8 max-lg:grid-cols-3 max-md:grid-cols-1">
         <div>
           <img
-            src="/logo-cropped.png"
+            src="/brand/lockup-horizontal-white.svg"
             alt="LàmViệc360"
-            className="block h-[26px] w-auto rounded-sm bg-card px-2 py-1"
+            className="block h-[30px] w-auto"
           />
           <p className="mt-3 text-sm text-white/50">
             {t(lang, "Connecting Talent with Opportunity.")}

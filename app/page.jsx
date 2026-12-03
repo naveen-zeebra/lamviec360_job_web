@@ -1,4 +1,4 @@
-import HomeClient from "../components/home/HomeClient";
+import HomeClient from "./HomeClient";
 
 export const metadata = {
   title: "LàmViệc360 | Find Jobs & Hire Talent in Vietnam",

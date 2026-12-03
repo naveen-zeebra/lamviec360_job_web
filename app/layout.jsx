@@ -6,15 +6,17 @@ export const metadata = {
   description: "Connect with leading employers across Vietnam. Search thousands of verified jobs, track applications, and advance your career.",
   icons: {
     icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
       { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
+    shortcut: "/icons/favicon-32.png",
     apple: "/icons/apple-touch-icon.png",
   },
 };
 
 export const viewport = {
-  themeColor: "#1464b4",
+  themeColor: "#04337A",
   width: "device-width",
   initialScale: 1,
 };
