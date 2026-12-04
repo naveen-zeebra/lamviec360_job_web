@@ -1,19 +1,25 @@
 "use client";
 
 import Icon from "../../components/ds/Icon";
-import { trackBannerClick } from "../../lib/api/bannerApi";
+import { trackHomepageEventClick } from "../../lib/api/eventsApi";
 
 export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" }) {
   if (!isOpen || !event) return null;
 
   const isVi = lang === "VN" || lang === "VI";
 
-  const headline = event.headline || event.title || event.headline_en || "";
-  const description = event.description || event.description_en || "";
-  const ctaLabel =
-    event.cta_label ||
-    event.cta_label_en ||
-    (isVi ? "Đăng ký trên trang chính thức ↗" : "Register on Official Site ↗");
+  const headline = isVi
+    ? event.title_vi || event.title || event.headline || event.headline_en || ""
+    : event.title || event.title_vi || event.headline_en || event.headline || "";
+  const description = isVi
+    ? event.description_vi || event.description || event.description_en || ""
+    : event.description || event.description_en || event.description_vi || "";
+  const ctaLabel = isVi
+    ? event.cta_label_vi || event.cta_label || "Đăng ký trên trang chính thức"
+    : event.cta_label || event.cta_label_en || "Register on Official Site";
+  const locationLabel = isVi
+    ? event.location_vi || event.location || event.location_or_platform || ""
+    : event.location || event.location_or_platform || "";
 
   const eventDateStr = event.event_date
     ? new Date(event.event_date).toLocaleDateString(isVi ? "vi-VN" : "en-US", {
@@ -23,11 +29,12 @@ export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" 
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: "UTC",
       })
     : null;
 
   const handleRegisterClick = () => {
-    trackBannerClick(event.id);
+    if (event.id) trackHomepageEventClick(event.id);
     if (event.cta_url) {
       if (event.open_in_new_tab !== false) {
         window.open(event.cta_url, "_blank", "noopener,noreferrer");
@@ -101,7 +108,7 @@ export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" 
               </div>
             )}
 
-            {event.location_or_platform && (
+            {locationLabel && (
               <div className="flex items-start gap-2.5 text-slate-700">
                 <span className="p-1.5 rounded-lg bg-emerald-100 text-emerald-600 shrink-0 mt-0.5">
                   <Icon name="map-pin" size={16} />
@@ -111,7 +118,7 @@ export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" 
                     {isVi ? "Địa điểm / Nền tảng" : "Location / Platform"}
                   </div>
                   <div className="text-slate-600 text-xs mt-0.5">
-                    {event.location_or_platform}
+                    {locationLabel}
                   </div>
                 </div>
               </div>
@@ -168,14 +175,16 @@ export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" 
             {isVi ? "Đóng" : "Close"}
           </button>
 
-          <button
-            type="button"
-            onClick={handleRegisterClick}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <span>{ctaLabel}</span>
-            <Icon name="external-link" size={14} />
-          </button>
+          {event.cta_url ? (
+            <button
+              type="button"
+              onClick={handleRegisterClick}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <span>{ctaLabel}</span>
+              <Icon name="external-link" size={14} />
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

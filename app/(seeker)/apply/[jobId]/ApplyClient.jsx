@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Badge } from "../../../../components/ds";
 import Icon from "../../../../components/ds/Icon";
 import Check from "../../../../components/ds/Check";
-import { useLang, t } from "../../../../utils/lang";
+import { useLang, t, syncSeekerLanguagePreference } from "../../../../utils/lang";
 
 import {
   isLoggedIn,
@@ -53,6 +53,87 @@ export default function ApplyClient({ jobId }) {
   const [err, setErr] = useState("");
 
   const errorRef = useRef(null);
+
+  const getQuestionConstraints = (q) => {
+    const qType = String(q?.type || "text").toLowerCase();
+    const rawMin = q?.minValue ?? q?.min_value;
+    const rawMax = q?.maxValue ?? q?.max_value;
+    const labelLower = `${q?.label || ""} ${q?.question || ""}`.toLowerCase();
+
+    let minValue =
+      rawMin !== undefined && rawMin !== null && String(rawMin).trim() !== ""
+        ? Number(rawMin)
+        : null;
+    const maxValue =
+      rawMax !== undefined && rawMax !== null && String(rawMax).trim() !== ""
+        ? Number(rawMax)
+        : null;
+
+    if (
+      qType === "number" &&
+      minValue === null &&
+      (labelLower.includes("notice") ||
+        labelLower.includes("day") ||
+        labelLower.includes("experience") ||
+        labelLower.includes("start"))
+    ) {
+      minValue = 0;
+    }
+
+    return {
+      minValue: minValue !== null && !Number.isNaN(minValue) ? minValue : null,
+      maxValue: maxValue !== null && !Number.isNaN(maxValue) ? maxValue : null,
+      unit: String(q?.unit || "").trim(),
+      isNoticeDays:
+        qType === "number" &&
+        (labelLower.includes("notice") || labelLower.includes("day") || String(q?.unit || "").toLowerCase() === "days"),
+    };
+  };
+
+  const NOTICE_PERIOD_QUICK_OPTIONS = [
+    { label: "Immediate (0 days)", days: 0 },
+    { label: "7 days", days: 7 },
+    { label: "15 days", days: 15 },
+    { label: "30 days", days: 30 },
+    { label: "45 days", days: 45 },
+    { label: "60 days", days: 60 },
+    { label: "90 days", days: 90 },
+  ];
+
+  const getQuestionValidationError = (q, rawVal) => {
+    const isVi = lang === "VN" || lang === "VI";
+    const empty = rawVal === undefined || rawVal === null || String(rawVal).trim() === "";
+    if (empty) {
+      if (q?.required) {
+        return isVi
+          ? `Vui lòng trả lời câu hỏi bắt buộc: "${q.question}"`
+          : `Please answer the required screening question: "${q.question}"`;
+      }
+      return "";
+    }
+
+    const qType = String(q?.type || "text").toLowerCase();
+    const { minValue, maxValue, unit } = getQuestionConstraints(q);
+    const unitSuffix = unit ? ` ${unit}` : "";
+
+    if (qType === "number") {
+      const num = Number(String(rawVal).trim());
+      if (Number.isNaN(num)) {
+        return isVi ? `Vui lòng nhập số hợp lệ cho "${q.question}".` : `Please enter a valid number for "${q.question}".`;
+      }
+      if (minValue !== null && num < minValue) {
+        return isVi
+          ? `Giá trị cho "${q.question}" phải lớn hơn hoặc bằng ${minValue}${unitSuffix}.`
+          : `Value for "${q.question}" must be at least ${minValue}${unitSuffix}.`;
+      }
+      if (maxValue !== null && num > maxValue) {
+        return isVi
+          ? `Giá trị cho "${q.question}" không được vượt quá giới hạn tối đa ${maxValue}${unitSuffix}.`
+          : `Value for "${q.question}" cannot exceed the maximum acceptable limit of ${maxValue}${unitSuffix}.`;
+      }
+    }
+    return "";
+  };
 
   const screeningQuestions = useMemo(() => {
     if (!job?.questions) return [];
@@ -565,18 +646,14 @@ export default function ApplyClient({ jobId }) {
       return;
     }
 
-    // Gate 5: Screening Questions Validation
+    // Gate 5: Screening Questions Validation (required & min/max/date bounds)
     for (const q of screeningQuestions) {
-      if (q.required) {
-        const val = answers[q.id || q.question];
-        if (val === undefined || val === null || String(val).trim() === "") {
-          const msg = lang === "VN" || lang === "VI"
-            ? `Vui lòng trả lời câu hỏi bắt buộc: "${q.question}"`
-            : `Please answer the required screening question: "${q.question}"`;
-          setErr(msg);
-          errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
-        }
+      const val = answers[q.id || q.question];
+      const qErr = getQuestionValidationError(q, val);
+      if (qErr) {
+        setErr(qErr);
+        errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
       }
     }
 
@@ -607,6 +684,8 @@ export default function ApplyClient({ jobId }) {
       } else if (answers) {
         Object.assign(enrichedAnswers, answers);
       }
+
+      syncSeekerLanguagePreference(lang);
 
       const record = await addApplication({
         jobId: job.id,
@@ -1136,13 +1215,86 @@ export default function ApplyClient({ jobId }) {
                           );
                         })}
                       </div>
-                    ) : q.type === "number" ? (
+                    ) : q.type === "number" ? (() => {
+                      const bounds = getQuestionConstraints(q);
+                      const inlineErr = currentAnswer !== "" ? getQuestionValidationError(q, currentAnswer) : "";
+                      const unitSuffix = bounds.unit ? ` ${bounds.unit}` : "";
+                      const quickOpts = bounds.isNoticeDays
+                        ? NOTICE_PERIOD_QUICK_OPTIONS.filter(
+                            (opt) =>
+                              (bounds.minValue === null || opt.days >= bounds.minValue) &&
+                              (bounds.maxValue === null || opt.days <= bounds.maxValue)
+                          )
+                        : [];
+                      return (
+                        <div style={{ marginTop: 6 }}>
+                          {quickOpts.length > 0 && (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                              {quickOpts.map((opt) => {
+                                const isSel = currentAnswer !== "" && Number(currentAnswer) === opt.days;
+                                return (
+                                  <button
+                                    key={opt.days}
+                                    type="button"
+                                    onClick={() => setAnswers((prev) => ({ ...prev, [key]: String(opt.days) }))}
+                                    style={{
+                                      padding: "5px 11px",
+                                      borderRadius: 99,
+                                      fontSize: 12,
+                                      fontWeight: 600,
+                                      border: isSel ? "2px solid #2563eb" : "1px solid #cbd5e1",
+                                      background: isSel ? "#eff6ff" : "#ffffff",
+                                      color: isSel ? "#1d4ed8" : "#334155",
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            <input
+                              type="number"
+                              className="lv-input"
+                              min={bounds.minValue !== null ? bounds.minValue : undefined}
+                              max={bounds.maxValue !== null ? bounds.maxValue : undefined}
+                              step="1"
+                              value={currentAnswer}
+                              onChange={(e) => setAnswers((prev) => ({ ...prev, [key]: e.target.value }))}
+                              placeholder={
+                                bounds.isNoticeDays
+                                  ? lang === "VN" || lang === "VI"
+                                    ? "Hoặc nhập số ngày..."
+                                    : "Or enter custom days..."
+                                  : lang === "VN" || lang === "VI"
+                                  ? "Nhập số..."
+                                  : "Enter numeric value..."
+                              }
+                              style={{ maxWidth: 220, borderColor: inlineErr ? "#dc2626" : undefined }}
+                            />
+                            {bounds.maxValue !== null && (
+                              <span style={{ fontSize: 11.5, fontWeight: 600, color: "#1d4ed8", background: "#eff6ff", border: "1px solid #bfdbfe", padding: "3px 8px", borderRadius: 6 }}>
+                                {lang === "VN" || lang === "VI"
+                                  ? `Cho phép: ${bounds.minValue ?? 0} – ${bounds.maxValue}${unitSuffix}`
+                                  : `Allowed: ${bounds.minValue ?? 0} – ${bounds.maxValue}${unitSuffix}`}
+                              </span>
+                            )}
+                          </div>
+                          {inlineErr && (
+                            <p style={{ marginTop: 5, fontSize: 11.5, fontWeight: 600, color: "#dc2626" }}>
+                              {inlineErr}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })() : q.type === "date" ? (
                       <input
-                        type="number"
+                        type="date"
                         className="lv-input"
                         value={currentAnswer}
                         onChange={(e) => setAnswers((prev) => ({ ...prev, [key]: e.target.value }))}
-                        placeholder={lang === "VN" || lang === "VI" ? "Nhập số..." : "Enter numeric value..."}
                         style={{ maxWidth: 220, marginTop: 6 }}
                       />
                     ) : (

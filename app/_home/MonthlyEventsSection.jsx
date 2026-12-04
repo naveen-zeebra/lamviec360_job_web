@@ -130,12 +130,12 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
     let mounted = true;
     async function loadEvents() {
       try {
-        const data = await fetchActiveHomepageEvents();
-        if (mounted && Array.isArray(data) && data.length > 0) {
+        const data = await fetchActiveHomepageEvents({ throwOnError: true });
+        if (mounted && Array.isArray(data)) {
           setEvents(data);
         }
       } catch (err) {
-        console.warn("Failed to load monthly events:", err);
+        console.warn("Failed to load monthly events, falling back to default sample events:", err);
       }
     }
 
@@ -149,7 +149,7 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
     if (event.day && event.month) {
       return {
         day: Number(event.day),
-        month: isVi ? `Th${event.event_date ? new Date(event.event_date).getMonth() + 1 : 11}` : event.month,
+        month: isVi ? `Th${event.event_date ? new Date(event.event_date).getUTCMonth() + 1 : 11}` : event.month,
         dateTime: event.event_date || undefined,
       };
     }
@@ -157,10 +157,10 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
       const d = new Date(event.event_date);
       if (!Number.isNaN(d.getTime())) {
         return {
-          day: d.getDate(),
+          day: d.getUTCDate(),
           month: isVi
-            ? `Th${d.getMonth() + 1}`
-            : d.toLocaleString("en-US", { month: "short" }),
+            ? `Th${d.getUTCMonth() + 1}`
+            : d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
           dateTime: event.event_date.slice(0, 10),
         };
       }
@@ -170,15 +170,22 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
 
   const getCategory = (event) => {
     if (isVi && event.category_vi) return event.category_vi;
-    if (event.badge_text) return event.badge_text;
-    if (event.category) {
-      const cat = String(event.category).toLowerCase();
-      if (cat === "seminar") return isVi ? "Hội thảo" : "Seminar";
-      if (cat === "webinar") return "Webinar";
-      if (cat === "exhibition") return isVi ? "Triển lãm" : "Exhibition";
-      return event.category;
+    const rawCat = String(event.category || "").toLowerCase();
+    const rawBadge = String(event.badge_text || "").trim();
+    const isDefaultBadge =
+      !rawBadge ||
+      ["seminar", "webinar", "exhibition"].includes(rawBadge.toLowerCase());
+    if (!isDefaultBadge) return rawBadge;
+    if (rawCat === "seminar" || rawBadge.toLowerCase() === "seminar") {
+      return isVi ? "Hội thảo" : "Seminar";
     }
-    return isVi ? "Hội thảo" : "Seminar";
+    if (rawCat === "webinar" || rawBadge.toLowerCase() === "webinar") {
+      return "Webinar";
+    }
+    if (rawCat === "exhibition" || rawBadge.toLowerCase() === "exhibition") {
+      return isVi ? "Triển lãm" : "Exhibition";
+    }
+    return rawBadge || event.category || (isVi ? "Hội thảo" : "Seminar");
   };
 
   const getTitle = (event) => {
@@ -194,9 +201,20 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
     return loc ? `${host} · ${loc}` : host;
   };
 
+  const now = new Date();
   const sampleDate = events[0]?.event_date ? new Date(events[0].event_date) : null;
-  const monthNum = sampleDate && !Number.isNaN(sampleDate.getTime()) ? sampleDate.getMonth() + 1 : 11;
-  const yearNum = sampleDate && !Number.isNaN(sampleDate.getTime()) ? sampleDate.getFullYear() : 2026;
+  const monthNum =
+    sampleDate && !Number.isNaN(sampleDate.getTime())
+      ? sampleDate.getUTCMonth() + 1
+      : events.length === 0
+        ? now.getUTCMonth() + 1
+        : 11;
+  const yearNum =
+    sampleDate && !Number.isNaN(sampleDate.getTime())
+      ? sampleDate.getUTCFullYear()
+      : events.length === 0
+        ? now.getUTCFullYear()
+        : 2026;
 
   const visibleEvents = events.slice(0, 4);
 
@@ -223,6 +241,11 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
                   const category = getCategory(event);
                   const title = getTitle(event);
                   const organizerLine = getOrganizerLine(event);
+                  const rawCta = isVi
+                    ? event.cta_label_vi || event.cta_label || copy.viewDetails
+                    : event.cta_label || event.cta_label_vi || copy.viewDetails;
+                  const cleanCta = String(rawCta || copy.viewDetails).replace(/\s*[→↗]$/, "");
+                  const ctaText = `${cleanCta} →`;
 
                   return (
                     <li
@@ -285,7 +308,7 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
                         </h3>
                         <p className="event__organizer">{organizerLine}</p>
                         <span className="event__cta" aria-hidden="true">
-                          {event.cta_label || event.cta_label_vi || copy.viewDetails} →
+                          {ctaText}
                         </span>
                       </div>
                     </li>

@@ -3,6 +3,29 @@ import { useEffect, useState } from "react";
 import enDict from "../locales/en.json";
 import vnDict from "../locales/vn.json";
 import { AppStorage, STORAGE_CONFIG } from "../lib/storage/index";
+import { getSeekerToken } from "../lib/api/client";
+import { updateNotificationPreferences } from "../lib/api/seekerApi";
+
+let lastSyncedSeekerLang = null;
+
+export function normalizeBackendLang(lang) {
+  const clean = String(lang || "").trim().toLowerCase();
+  if (clean.startsWith("en")) return "en";
+  return "vi";
+}
+
+export function syncSeekerLanguagePreference(lang) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!getSeekerToken()) return;
+    const normalized = normalizeBackendLang(lang);
+    if (lastSyncedSeekerLang === normalized) return;
+    lastSyncedSeekerLang = normalized;
+    updateNotificationPreferences({ preferred_language: normalized }).catch(() => {
+      lastSyncedSeekerLang = null;
+    });
+  } catch (_) {}
+}
 
 export function useLang() {
   const [lang, setLangState] = useState("EN");
@@ -18,6 +41,7 @@ export function useLang() {
     try {
       AppStorage.set(STORAGE_CONFIG.keys.APP_LANGUAGE, l);
     } catch (e) {}
+    syncSeekerLanguagePreference(l);
   };
 
   return [lang, setLang];
