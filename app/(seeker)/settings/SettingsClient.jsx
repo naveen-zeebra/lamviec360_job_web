@@ -29,7 +29,7 @@ import {
   validatePortfolioFile,
   validateCumulativeProfileAttachmentQuota,
 } from "../../../utils/fileValidation";
-import { createProfileValidationSchema } from "../../../lib/validation/profileValidation";
+import { createProfileValidationSchema, validateExperienceList } from "../../../lib/validation/profileValidation";
 import { useMasterData, DEFAULT_MASTER_DATA } from "../../../lib/masterData";
 
 // Tab Components
@@ -332,6 +332,12 @@ export default function SettingsClient() {
     if (Object.keys(errors).length > 0) {
       const firstErr = Object.values(errors)[0];
       setToast(firstErr || t(lang, "Please fix validation errors before saving."));
+      return;
+    }
+
+    const expCheck = validateExperienceList(profile?.experience || [], t, lang);
+    if (!expCheck.valid) {
+      setToast(expCheck.firstError);
       return;
     }
 

@@ -50,9 +50,7 @@ export default function JobLedgerSection({
             <h2 id="jobs-heading" className="section-title">
               {copy.jobsHeading}
             </h2>
-            <span className="demo-tag">{copy.liveTag}</span>
           </div>
-          <p className="demo-tag jobs-section__note">{copy.featuredFirst}</p>
         </div>
 
         <div className="sort-control">

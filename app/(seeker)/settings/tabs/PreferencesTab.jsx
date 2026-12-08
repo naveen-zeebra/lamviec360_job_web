@@ -14,6 +14,9 @@ export default function PreferencesTab({
   setToast,
   locations = [],
 }) {
+  const isRemoteWorkMode =
+    (profile?.preferences?.workMode || "").trim().toLowerCase() === "remote";
+
   return (
     <div className="flex flex-col gap-5">
       <datalist id="pref-locations-datalist">
@@ -44,8 +47,13 @@ export default function PreferencesTab({
       />
       <ChipInput
         label={t(lang, "Preferred Locations")}
-        values={profile.preferences.locations}
-        placeholder={t(lang, "e.g. Ho Chi Minh City")}
+        values={isRemoteWorkMode ? [] : profile.preferences.locations}
+        disabled={isRemoteWorkMode}
+        placeholder={
+          isRemoteWorkMode
+            ? t(lang, "Not required for Remote work mode")
+            : t(lang, "e.g. Ho Chi Minh City")
+        }
         allowSpecial={false}
         list="pref-locations-datalist"
         onAdd={(v) =>
@@ -69,11 +77,17 @@ export default function PreferencesTab({
         <Select
           label={t(lang, "Work Mode")}
           value={profile.preferences.workMode}
-          onChange={(e) =>
+          onChange={(e) => {
+            const nextMode = e.target.value;
+            const nextIsRemote = nextMode.trim().toLowerCase() === "remote";
             persist({
-              preferences: { ...profile.preferences, workMode: e.target.value },
-            })
-          }
+              preferences: {
+                ...profile.preferences,
+                workMode: nextMode,
+                locations: nextIsRemote ? [] : profile.preferences.locations,
+              },
+            });
+          }}
           options={WORK_MODES.map((v) => ({ value: v, label: t(lang, v) }))}
           placeholder={t(lang, "Select preferred work mode")}
         />

@@ -11,6 +11,7 @@ import PortfolioManager from "../../../../components/seeker/PortfolioManager";
 import ResumeExtractModal from "../../../../components/seeker/ResumeExtractModal";
 import { extractTextFromPdfDataUrl, parseStructuredResumeData } from "../../../../utils/resumeParser";
 import { avatarPublicHref, MAX_PROFILE_RESUMES, setDefaultResume, getStore } from "../../../../lib/seekerStore";
+import { validateExperienceList } from "../../../../lib/validation/profileValidation";
 
 const EXPERIENCE_RANGES = ["Less than 1 year", "1-3 years", "3-5 years", "5-10 years", "10+ years"];
 
@@ -689,6 +690,10 @@ export default function ProfileTab({
         <h3 style={{ marginBottom: 14 }}>{t(lang, "Experience")}</h3>
         {(profile.experience || []).map((ex, i) => {
           const isCurrent = !!ex.isCurrent || ex.end === "Present";
+          const todayStr = new Date().toISOString().slice(0, 10);
+          const expCheck = validateExperienceList(profile.experience || [], t, lang);
+          const expErr = expCheck.errorsByIndex[i] || {};
+          const startMax = !isCurrent && ex.end && ex.end !== "Present" ? ex.end : todayStr;
           return (
             <div key={i} className="lv-repeat-card">
               <div className="lv-form-grid">
@@ -712,8 +717,9 @@ export default function ProfileTab({
                     label={t(lang, "Start Date")}
                     value={ex.start}
                     onChange={(e) => updateExperience(i, "start", e.target.value)}
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={startMax}
                     placeholder="YYYY-MM-DD"
+                    error={expErr.start}
                   />
                   {ex.start && (
                     <p className="lv-field-hint" style={{ marginTop: 4 }}>
@@ -742,7 +748,8 @@ export default function ProfileTab({
                         value={ex.end === "Present" ? "" : (ex.end || "")}
                         onChange={(e) => updateExperience(i, "end", e.target.value)}
                         min={ex.start || undefined}
-                        max={new Date().toISOString().slice(0, 10)}
+                        max={todayStr}
+                        error={expErr.end}
                       />
                       {ex.end && ex.end !== "Present" && (
                         <p className="lv-field-hint" style={{ marginTop: 4 }}>

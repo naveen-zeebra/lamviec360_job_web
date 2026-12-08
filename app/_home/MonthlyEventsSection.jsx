@@ -315,7 +315,6 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
                   );
                 })}
               </ul>
-              <p className="container events__note">{copy.eventsNote}</p>
             </>
           )}
         </div>

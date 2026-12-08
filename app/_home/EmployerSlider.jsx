@@ -10,7 +10,7 @@ const AUTO_ADVANCE_MS = 5000;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function subscribeToMotionPreference(notify) {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const query = window.matchMedia(REDUCED_MOTION);
   query.addEventListener("change", notify);
   return () => query.removeEventListener("change", notify);
@@ -218,8 +218,8 @@ export default function EmployerSlider({ lang = "EN", slides = [] }) {
         </div>
 
         <p className="slider-hint">{copy.swipeHint}</p>
-        <p className="slider-note">
-          {copy.employersPolicy}{" "}
+        <p className="slider-note ">
+          {/* {copy.employersPolicy}{" "} */}
           <Link className="text-link" href="/companies">
             {copy.employersAll}
           </Link>

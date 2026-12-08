@@ -176,8 +176,8 @@ export default function HomeClient() {
         <HiringStrip lang={lang} companies={companies} />
         <JobLedgerSection lang={lang} jobs={jobs} loading={loading} />
         <EmployerSlider lang={lang} slides={slides} />
-        <Advertisements lang={lang} />
-        <PlatformTools lang={lang} />
+        {/* <Advertisements lang={lang} /> */}
+        {/* <PlatformTools lang={lang} /> */}
         <MonthlyEventsSection lang={lang} />
         <EmployerPanel lang={lang} />
       </main>

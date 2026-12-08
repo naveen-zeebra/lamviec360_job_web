@@ -11,11 +11,13 @@ export default function ChipInput({
   allowSpecial = true,
   error,
   list,
+  disabled = false,
 }) {
   const [v, setV] = useState("");
   const [chipErr, setChipErr] = useState("");
 
   const handleAdd = () => {
+    if (disabled) return;
     let clean = v.trim();
     if (!clean) return;
     if (!allowSpecial) {
@@ -43,8 +45,9 @@ export default function ChipInput({
       </label>
       <div style={{ display: "flex", gap: 8 }}>
         <Input
-          value={v}
+          value={disabled ? "" : v}
           list={list}
+          disabled={disabled}
           onChange={(e) => {
             let val = e.target.value;
             if (!allowSpecial) {
@@ -57,7 +60,7 @@ export default function ChipInput({
           placeholder={placeholder}
           error={chipErr || error}
         />
-        <Button type="button" variant="secondary" onClick={handleAdd}>
+        <Button type="button" variant="secondary" disabled={disabled} onClick={handleAdd}>
           Add
         </Button>
       </div>

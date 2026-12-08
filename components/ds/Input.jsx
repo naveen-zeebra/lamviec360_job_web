@@ -28,7 +28,9 @@ export default function Input({
         className={[
           "flex items-center gap-2 rounded-md border-[1.5px] bg-card transition-shadow w-full min-w-0 relative",
           size === "sm" ? "px-3 py-1.5 min-h-[38px]" : "px-3.5 py-2 min-h-[44px]",
-          error
+          rest.disabled
+            ? "opacity-60 bg-slate-100 dark:bg-slate-800/60 border-line cursor-not-allowed"
+            : error
             ? "border-danger ring-[3px] ring-red-100"
             : focused
             ? "border-line-brand ring-[3px] ring-blue-100"

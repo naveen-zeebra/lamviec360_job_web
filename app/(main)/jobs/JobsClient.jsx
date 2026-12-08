@@ -255,8 +255,8 @@ export default function JobsClient() {
               jSal.max !== null
                 ? jSal.max
                 : jSal.min !== null
-                ? jSal.min
-                : Infinity;
+                  ? jSal.min
+                  : Infinity;
             if (jMax < preset.min || jMin > preset.max) return false;
           }
         }
@@ -378,10 +378,10 @@ export default function JobsClient() {
               {loading && liveJobList.length === 0
                 ? "..."
                 : fillTemplate(copy.resultsCount, {
-                    from,
-                    to,
-                    total: jobs.length,
-                  })}
+                  from,
+                  to,
+                  total: jobs.length,
+                })}
             </p>
 
             <form
@@ -696,7 +696,7 @@ export default function JobsClient() {
               </nav>
             ) : null}
 
-            <p className="results__note">{copy.resultsCap}</p>
+            {/* <p className="results__note">{copy.resultsCap}</p> */}
           </section>
         </div>
       </main>

@@ -28,9 +28,6 @@ export default function LeadFeature({ lang = "EN" }) {
           width={1122}
           height={1402}
         />
-        <figcaption>
-          {guide.caption} <span>{guide.credit}</span>
-        </figcaption>
       </figure>
     </section>
   );

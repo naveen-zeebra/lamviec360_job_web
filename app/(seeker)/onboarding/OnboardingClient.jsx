@@ -14,6 +14,7 @@ import SkillSelectorRedesigned from "../../../components/seeker/SkillSelectorRed
 import AchievementsManager from "../../../components/seeker/AchievementsManager";
 import { UPLOAD_CONFIG } from "../../../config/uploadConfig";
 import { validateAvatarFile, validateResumeFile } from "../../../utils/fileValidation";
+import { isValidRequiredPhone, validateExperienceList } from "../../../lib/validation/profileValidation";
 import { useMasterData, DEFAULT_MASTER_DATA } from "../../../lib/masterData";
 
 const STEP_LABELS = ["Personal", "Professional", "Education", "Experience", "Resume & Portfolio", "Completion"];
@@ -143,11 +144,19 @@ export default function OnboardingClient() {
     ),
     phone: Yup.string().test(
       "phone-valid",
-      t(lang, "Please enter a valid phone number (at least 7 digits)."),
+      t(lang, "Please enter a valid phone number (7–15 digits)."),
       function (value) {
-        if (!value || !value.trim()) return true;
-        const digits = value.replace(/\D/g, "");
-        if (digits.length <= 3) return true;
+        const currentAuth = getAuth();
+        const mustRequirePhone = Boolean(currentAuth?.oauthProvider) || !currentAuth?.phone;
+        const digits = String(value || "").replace(/\D/g, "");
+        if (!value || !value.trim() || digits.length <= 3) {
+          if (mustRequirePhone) {
+            return this.createError({
+              message: t(lang, "Phone number is required to complete your profile."),
+            });
+          }
+          return true;
+        }
         return digits.length >= 7 && digits.length <= 15;
       }
     ),
@@ -297,12 +306,17 @@ export default function OnboardingClient() {
         else if (errors.location || errors.city) setErr(errors.location || errors.city);
         return;
       }
-      // BR-101-04: At least one contact method must be present (verified email or phone)
-      const auth = getAuth();
-      const hasEmail = Boolean(auth?.email);
-      const digits = (formik.values.phone || "").replace(/\D/g, "");
-      const hasPhone = digits.length >= 7;
-      if (!hasEmail && !hasPhone) {
+      // Require phone number when missing from auth (including social logins)
+      const currentAuth = getAuth();
+      const hasEmail = Boolean(currentAuth?.email);
+      const hasValidPhone = isValidRequiredPhone(formik.values.phone);
+      if ((!currentAuth?.phone || Boolean(currentAuth?.oauthProvider)) && !hasValidPhone) {
+        const msg = t(lang, "Phone number is required to complete your profile (7–15 digits).");
+        formik.setFieldError("phone", msg);
+        setErr(msg);
+        return;
+      }
+      if (!hasEmail && !hasValidPhone) {
         setErr(t(lang, "At least one contact method (email or phone) is required"));
         return;
       }
@@ -311,6 +325,14 @@ export default function OnboardingClient() {
       formik.setFieldTouched("title", true, true);
       const errors = await formik.validateForm();
       if (errors.title) {
+        return;
+      }
+    }
+    if (step === 4) {
+      const expCheck = validateExperienceList(profile.experience || [], t, lang);
+      if (!expCheck.valid) {
+        setErr(expCheck.firstError);
+        setToast(expCheck.firstError);
         return;
       }
     }
@@ -588,7 +610,7 @@ export default function OnboardingClient() {
               <PhoneInput
                 id="phone"
                 name="phone"
-                label={t(lang, "Phone Number")}
+                label={`${t(lang, "Phone Number")} *`}
                 value={formik.values.phone || (!formik.touched.phone ? (profile?.personal?.phone || auth?.phone || "") : "")}
                 onChange={(phone) => {
                   formik.setFieldValue("phone", phone);
@@ -806,7 +828,12 @@ export default function OnboardingClient() {
                   {t(lang, "No experience added yet.")}
                 </p>
               )}
-              {profile.experience.map((ex, i) => (
+              {profile.experience.map((ex, i) => {
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const expCheck = validateExperienceList(profile.experience || [], t, lang);
+                const expErr = expCheck.errorsByIndex[i] || {};
+                const startMax = !ex.isCurrent && ex.end && ex.end !== "Present" ? ex.end : todayStr;
+                return (
                 <div key={i} className="lv-repeat-card">
                   <div className="lv-form-grid">
                     <Input
@@ -828,8 +855,9 @@ export default function OnboardingClient() {
                         label={t(lang, "Start Date")}
                         value={ex.start}
                         onChange={(e) => updateExperience(i, "start", e.target.value)}
-                        max={new Date().toISOString().slice(0, 10)}
+                        max={startMax}
                         placeholder="YYYY-MM-DD"
+                        error={expErr.start}
                       />
                       {ex.start && (
                         <p className="lv-field-hint" style={{ marginTop: 4 }}>
@@ -857,8 +885,9 @@ export default function OnboardingClient() {
                             value={ex.end}
                             onChange={(e) => updateExperience(i, "end", e.target.value)}
                             min={ex.start || undefined}
-                            max={new Date().toISOString().slice(0, 10)}
+                            max={todayStr}
                             placeholder="YYYY-MM-DD"
+                            error={expErr.end}
                           />
                           {ex.end && (
                             <p className="lv-field-hint" style={{ marginTop: 4 }}>
@@ -897,7 +926,8 @@ export default function OnboardingClient() {
                     <Icon name="trash-2" size={14} /> {t(lang, "Remove")}
                   </button>
                 </div>
-              ))}
+                );
+              })}
               <Button type="button" variant="secondary" onClick={addExperience} style={{ alignSelf: "flex-start" }}>
                 <Icon name="plus" size={16} /> {t(lang, "Add position")}
               </Button>
@@ -1108,13 +1138,24 @@ export default function OnboardingClient() {
                   </div>
                 </div>
 
+                {(() => {
+                  const isRemoteWorkMode = (formik.values.workMode || "").trim().toLowerCase() === "remote";
+                  return (
                 <div className="lv-form-grid">
                   <Select
                     label={t(lang, "Preferred Work Mode")}
                     value={formik.values.workMode}
                     onChange={(e) => {
-                      formik.setFieldValue("workMode", e.target.value);
-                      persist({ preferences: { ...profile.preferences, workMode: e.target.value } });
+                      const nextMode = e.target.value;
+                      const nextIsRemote = nextMode.trim().toLowerCase() === "remote";
+                      formik.setFieldValue("workMode", nextMode);
+                      persist({
+                        preferences: {
+                          ...profile.preferences,
+                          workMode: nextMode,
+                          locations: nextIsRemote ? [] : profile.preferences?.locations || [],
+                        },
+                      });
                     }}
                     options={WORK_MODES.map((v) => ({ value: v, label: t(lang, v) }))}
                     placeholder={t(lang, "Select preferred work mode")}
@@ -1127,9 +1168,10 @@ export default function OnboardingClient() {
                   />
                   <Input
                     label={t(lang, "Preferred Location")}
-                    value={profile.preferences.locations[0] || ""}
+                    value={isRemoteWorkMode ? "" : (profile.preferences.locations[0] || "")}
+                    disabled={isRemoteWorkMode}
                     onChange={(e) => persist({ preferences: { ...profile.preferences, locations: e.target.value ? [e.target.value] : [] } })}
-                    placeholder={t(lang, "e.g. Ho Chi Minh City")}
+                    placeholder={isRemoteWorkMode ? t(lang, "Not required for Remote work mode") : t(lang, "e.g. Ho Chi Minh City")}
                     list="onboarding-locations"
                   />
                   <div>
@@ -1168,6 +1210,8 @@ export default function OnboardingClient() {
                     />
                   </div>
                 </div>
+                  );
+                })()}
               </div>
             </div>
           )}

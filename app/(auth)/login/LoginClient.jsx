@@ -181,7 +181,17 @@ export default function LoginClient() {
             layout="grid"
             actionText="Sign in with"
             targetRedirect={targetRedirect}
-            onSuccess={() => router.push(targetRedirect)}
+            onSuccess={(_provider, result) => {
+              if (result?.is_new_user || result?.requires_onboarding) {
+                router.push(
+                  rawRedirect
+                    ? `/onboarding?redirect=${encodeURIComponent(targetRedirect)}`
+                    : "/onboarding"
+                );
+                return;
+              }
+              router.push(targetRedirect);
+            }}
             onError={(msg) => {
               setToast(msg);
               if (formik && formik.setStatus) formik.setStatus(msg);
