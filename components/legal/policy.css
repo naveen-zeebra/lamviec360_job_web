@@ -1,0 +1,385 @@
+/* Public policy pages: /privacy-policy, /terms (FSD-008). Builds on .lv-offer-guide. */
+.lv-policy .policy__meta {
+  margin-top: 16px;
+  color: var(--text-muted, var(--text));
+  font: 500 15px/22px var(--font-sans);
+}
+
+.lv-policy .policy__body {
+  min-width: 0;
+  max-width: 78ch;
+}
+
+/* Two columns like the VietnamWorks legal pages: sticky contents on the left, text on the right. */
+.lv-policy .policy__layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  padding-block: 40px var(--chapter-space);
+}
+
+.lv-policy .policy__layout--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lv-policy .policy__layout--single .policy__body {
+  margin-inline: auto;
+}
+
+/* Legal tabs under the page title */
+.lv-policy .policy__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 28px;
+  border-bottom: 1px solid var(--line);
+  font: 600 15px/22px var(--font-sans);
+}
+
+.lv-policy .policy__tabs a,
+.lv-policy .policy__tabs span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted, var(--text));
+}
+
+.lv-policy .policy__tabs a:hover {
+  color: var(--brand);
+}
+
+.lv-policy .policy__tabs span[aria-current] {
+  border-bottom-color: var(--brand);
+  color: var(--brand);
+}
+
+/* Table of contents */
+.lv-policy .policy__toc {
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.lv-policy .policy__toc-title {
+  margin-bottom: 10px;
+  color: var(--heading);
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lv-policy .policy__toc-list {
+  border-inline-start: 2px solid var(--line);
+  font: 400 14px/20px var(--font-sans);
+}
+
+.lv-policy .policy__toc-list a {
+  display: block;
+  margin-inline-start: -2px;
+  padding: 7px 0 7px 14px;
+  border-inline-start: 2px solid transparent;
+  color: var(--text-muted, var(--text));
+}
+
+.lv-policy .policy__toc-list a:hover {
+  color: var(--brand);
+}
+
+.lv-policy .policy__toc-list a[aria-current] {
+  border-inline-start-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.lv-policy .policy__toc-mobile {
+  display: none;
+}
+
+.lv-policy .policy__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.lv-policy .policy__toolbar .policy__prevail {
+  flex: 1 1 320px;
+}
+
+.lv-policy .policy__print {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--heading);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.lv-policy .policy__print:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.lv-policy .policy__prose h2,
+.lv-policy .policy__prose h3 {
+  scroll-margin-top: 110px;
+}
+
+.lv-policy .policy__prose h2 {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.lv-policy .policy__prose > h2:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.lv-policy .policy__table {
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.lv-policy .policy__table table {
+  margin-bottom: 0;
+}
+
+.lv-policy .policy__prose th {
+  background: var(--brand-tint, var(--paper));
+  color: var(--heading);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .lv-policy .policy__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-top: 24px;
+  }
+
+  .lv-policy .policy__toc {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .lv-policy .policy__toc-desktop {
+    display: none;
+  }
+
+  .lv-policy .policy__toc-mobile {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+  }
+
+  .lv-policy .policy__toc-mobile summary {
+    min-height: 44px;
+    padding: 12px 16px;
+    color: var(--heading);
+    font: 600 15px/20px var(--font-sans);
+    cursor: pointer;
+  }
+
+  .lv-policy .policy__toc-mobile .policy__toc-list {
+    margin: 0 16px 12px;
+  }
+}
+
+@media print {
+  .lv-policy .lv-header-editorial,
+  .lv-policy footer,
+  .lv-policy .policy__tabs,
+  .lv-policy .policy__toc,
+  .lv-policy .policy__print,
+  .lv-policy .policy__versions {
+    display: none !important;
+  }
+
+  .lv-policy .policy__layout {
+    display: block;
+    padding: 0;
+  }
+
+  .lv-policy .policy__body {
+    max-width: none;
+  }
+}
+
+.lv-policy .policy__notice {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font: 400 16px/24px var(--font-sans);
+}
+
+.lv-policy .policy__notice--old {
+  margin-bottom: 24px;
+  border-color: var(--clay);
+  background: var(--clay-tint);
+}
+
+.lv-policy .policy__notice a {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.lv-policy .policy__summary {
+  margin-bottom: 28px;
+  padding: 16px 24px;
+  border-inline-start: 4px solid var(--clay);
+  background: var(--clay-tint);
+}
+
+.lv-policy .policy__summary h2 {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.lv-policy .policy__summary p {
+  margin-top: 6px;
+  font: 400 16px/24px var(--font-sans);
+  white-space: pre-line;
+}
+
+.lv-policy .policy__prevail {
+  margin-bottom: 20px;
+  color: var(--text-muted, var(--text));
+  font: italic 400 14px/21px var(--font-sans);
+}
+
+.lv-policy .policy__prose {
+  font: 400 17px/28px var(--font-sans);
+  color: var(--text);
+}
+
+.lv-policy .policy__prose h1 {
+  margin: 32px 0 12px;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.lv-policy .policy__prose h2 {
+  margin: 32px 0 10px;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.lv-policy .policy__prose h3 {
+  margin: 24px 0 8px;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.lv-policy .policy__prose > :first-child {
+  margin-top: 0;
+}
+
+.lv-policy .policy__prose p,
+.lv-policy .policy__prose ul,
+.lv-policy .policy__prose ol,
+.lv-policy .policy__prose blockquote {
+  margin-bottom: 14px;
+}
+
+.lv-policy .policy__prose ul,
+.lv-policy .policy__prose ol {
+  padding-inline-start: 1.4em;
+}
+
+.lv-policy .policy__prose ul {
+  list-style: disc;
+}
+
+.lv-policy .policy__prose ol {
+  list-style: decimal;
+}
+
+.lv-policy .policy__prose li {
+  margin-bottom: 6px;
+}
+
+.lv-policy .policy__prose a {
+  color: var(--link);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.lv-policy .policy__prose strong {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.lv-policy .policy__prose blockquote {
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--line);
+  color: var(--text-muted, var(--text));
+}
+
+.lv-policy .policy__prose table {
+  width: 100%;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.lv-policy .policy__prose th,
+.lv-policy .policy__prose td {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+
+.lv-policy .policy__versions {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 2px solid var(--heading);
+  font: 400 15px/22px var(--font-sans);
+}
+
+.lv-policy .policy__versions h2 {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.lv-policy .policy__versions ul {
+  margin-top: 8px;
+}
+
+.lv-policy .policy__versions li a,
+.lv-policy .policy__versions li span[aria-current] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.lv-policy .policy__versions li a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.lv-policy .policy__versions li span[aria-current] {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.lv-policy .policy__tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-tint, var(--paper));
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}

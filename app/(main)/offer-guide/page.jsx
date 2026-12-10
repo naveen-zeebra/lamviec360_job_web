@@ -1,11 +1,6 @@
-import OfferGuideClient from "./OfferGuideClient";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata = {
-  title: "How to read a job offer in Vietnam | LàmViệc360",
-  description:
-    "Compare gross vs. net salary, probation terms, compulsory insurance, and notice periods before accepting a job offer in Vietnam.",
-};
-
+/** The offer guide moved into the CMS (Super Admin → CMS → Guides); keep old links working. */
 export default function Page() {
-  return <OfferGuideClient />;
+  permanentRedirect("/guides/offer-guide");
 }

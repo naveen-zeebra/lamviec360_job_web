@@ -354,6 +354,72 @@
   outline-offset: -3px;
 }
 
+/* CMS-driven top bar: rotating live messages */
+.lv-editorial-landing .landing-promo {
+  position: relative;
+}
+
+.lv-editorial-landing .landing-promo__slide {
+  animation: landing-promo-in 360ms ease-out;
+}
+
+.lv-editorial-landing .landing-promo__label--cms {
+  color: var(--on-brand);
+  font-size: 14px;
+}
+
+.lv-editorial-landing .landing-promo__link--static {
+  margin: 0;
+}
+
+.lv-editorial-landing .landing-promo__link--static .landing-promo__label--cms {
+  padding-inline-end: 0;
+  border-inline-end: 0;
+}
+
+.lv-editorial-landing .landing-promo__dots {
+  position: absolute;
+  inset-inline-end: var(--gutter);
+  top: 50%;
+  display: flex;
+  gap: 5px;
+  transform: translateY(-50%);
+}
+
+.lv-editorial-landing .landing-promo__dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--on-brand) 36%, transparent);
+}
+
+.lv-editorial-landing .landing-promo__dots span.is-active {
+  background: var(--on-brand);
+}
+
+@keyframes landing-promo-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .lv-editorial-landing .landing-promo__dots {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-editorial-landing .landing-promo__slide {
+    animation: none;
+  }
+}
+
 .lv-editorial-landing .landing-nav {
   position: sticky;
   inset-block-start: 0;
@@ -584,6 +650,10 @@
   object-fit: cover;
   object-position: 85% center;
   border-radius: 999px 999px 0 0;
+}
+
+.lv-editorial-landing .hero__media img.hero__media-cms {
+  object-position: center;
 }
 
 .lv-editorial-landing .hero__media::after {
@@ -2142,4 +2212,188 @@
   min-height: 44px;
   color: var(--link);
   text-decoration: underline;
+}
+
+/* CMS guides (components/guides/GuideView.jsx): the same look as the original offer guide,
+   from Markdown. Intro = first paragraph, "##" = sections, quote = pull quote, numbered list = checklist. */
+.lv-offer-guide .guide-body > p:first-child::first-letter {
+  float: left;
+  margin: 4px 8px 0 0;
+  color: var(--brand);
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 0.88;
+}
+
+.lv-offer-guide .guide-body > h2 {
+  margin-top: 36px;
+}
+
+.lv-offer-guide .guide-body > * + p {
+  margin-top: 16px;
+}
+
+.lv-offer-guide .guide-body > h2:has(+ ol) {
+  padding-top: 20px;
+  border-top: 2px solid var(--heading);
+}
+
+.lv-offer-guide .guide-body ol,
+.lv-offer-guide .guide-body ul {
+  margin-top: 20px;
+  padding-inline-start: 1.25em;
+}
+
+.lv-offer-guide .guide-body ol {
+  list-style: decimal;
+}
+
+.lv-offer-guide .guide-body ul {
+  list-style: disc;
+}
+
+.lv-offer-guide .guide-body li {
+  padding: 8px 0 8px 8px;
+}
+
+.lv-offer-guide .guide-body li::marker {
+  color: var(--clay);
+  font-weight: 600;
+}
+
+.lv-offer-guide .guide-body .offer-guide__quote p {
+  margin: 0;
+}
+
+.lv-offer-guide .guide-body h3 {
+  margin-top: 28px;
+  font: 600 22px/30px var(--font-serif);
+  color: var(--heading);
+}
+
+.lv-offer-guide .guide-body a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.lv-offer-guide .guide-body table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+  font: 400 15px/22px var(--font-sans);
+}
+
+.lv-offer-guide .guide-body th,
+.lv-offer-guide .guide-body td {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+/* Guide list: home page (after the large guide card) and /guides */
+.lv-editorial-landing .guide-strip {
+  padding-bottom: var(--chapter-space);
+}
+
+.lv-editorial-landing .guide-strip--index {
+  padding-top: 40px;
+}
+
+.lv-editorial-landing .guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 var(--grid-gap);
+  margin-top: 24px;
+  list-style: none;
+  padding: 0;
+}
+
+.lv-editorial-landing .guide-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px 0 24px;
+  border-top: 2px solid var(--heading);
+}
+
+.lv-editorial-landing .guide-card__kicker {
+  color: var(--clay);
+}
+
+.lv-editorial-landing .guide-card__title {
+  font: 600 24px/30px var(--font-serif);
+  color: var(--heading);
+}
+
+.lv-editorial-landing .guide-card__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.lv-editorial-landing .guide-card__title a:focus-visible {
+  outline: none;
+}
+
+.lv-editorial-landing .guide-card:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+}
+
+.lv-editorial-landing .guide-card__deck {
+  margin-top: 12px;
+  font: 400 16px/24px var(--font-serif);
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lv-editorial-landing .guide-card__more {
+  margin-top: auto;
+  padding-top: 16px;
+  font: 500 15px/20px var(--font-sans);
+  color: var(--heading);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.lv-editorial-landing .guide-card:hover .guide-card__title,
+.lv-editorial-landing .guide-card:hover .guide-card__more {
+  color: var(--brand);
+}
+
+.lv-editorial-landing .guide-strip__empty {
+  color: var(--muted);
+}
+
+/* Guide text areas have a fixed height, so summaries of different lengths (80–220 characters,
+   enforced in Super Admin) never change the card or section height. */
+.lv-editorial-landing .guide-card__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(3 * 30px);
+}
+
+.lv-editorial-landing .guide-card__deck {
+  min-height: calc(4 * 24px);
+}
+
+.lv-editorial-landing .lead-feature .page-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lv-editorial-landing .lead-feature__deck {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(4 * 30px);
 }

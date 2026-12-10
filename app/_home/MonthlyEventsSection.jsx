@@ -8,6 +8,8 @@ import {
 import EventDetailsModal from "./EventDetailsModal";
 import { EDITORIAL_COPY, getLangCode, isVietnamese } from "../../components/editorial/copy";
 import { ExternalIcon } from "../../components/editorial/EditorialIcons";
+import { cmsImageUrl } from "../../lib/api/cmsApi";
+import { isPastEvent, parseEventDate, vnDateKey, vnDateParts } from "../../lib/eventDates";
 
 const CARD_STYLES = [
   {
@@ -44,86 +46,11 @@ const CARD_STYLES = [
   },
 ];
 
-// Fallback events matching the editorial programme design when no live events exist
-const DEFAULT_EVENTS = [
-  {
-    id: 901,
-    day: "12",
-    month: "Nov",
-    category: "Seminar",
-    category_vi: "Hội thảo",
-    title: "Career guidance seminar 2026",
-    title_vi: "Hội thảo định hướng nghề nghiệp 2026",
-    organizer: "Câu lạc bộ Nhân sự Sông Hồng",
-    location: "Hanoi",
-    location_vi: "Hà Nội",
-    description:
-      "Hội thảo định hướng nghề nghiệp và chiến lược phát triển sự nghiệp cùng chuyên gia nhân sự hàng đầu.",
-    description_en:
-      "Career guidance seminar and career development strategies with leading HR experts.",
-    cta_url: "https://example.com/events/career-guidance-seminar-2026",
-    open_in_new_tab: true,
-  },
-  {
-    id: 902,
-    day: "18",
-    month: "Nov",
-    category: "Webinar",
-    category_vi: "Webinar",
-    title: "Preparing for interviews in English",
-    title_vi: "Chuẩn bị phỏng vấn bằng tiếng Anh",
-    organizer: "Mạng lưới Nghề nghiệp Cửu Long",
-    location: "Online",
-    location_vi: "Trực tuyến",
-    description:
-      "Hội thảo trực tuyến hướng dẫn cách trả lời phỏng vấn chuyên nghiệp bằng tiếng Anh.",
-    description_en:
-      "Online webinar on effective strategies and answering techniques for English job interviews.",
-    cta_url: "https://example.com/events/interview-in-english",
-    open_in_new_tab: true,
-  },
-  {
-    id: 903,
-    day: "22",
-    month: "Nov",
-    category: "Exhibition",
-    category_vi: "Triển lãm",
-    title: "Da Nang job fair",
-    title_vi: "Ngày hội việc làm Đà Nẵng",
-    organizer: "Hiệp hội Doanh nghiệp Miền Trung",
-    location: "Da Nang",
-    location_vi: "Đà Nẵng",
-    description:
-      "Ngày hội việc làm quy tụ các doanh nghiệp công nghệ, dịch vụ và sản xuất tại Miền Trung.",
-    description_en:
-      "Regional job fair bringing together top employers across technology, services, and manufacturing.",
-    cta_url: "https://example.com/events/da-nang-job-fair",
-    open_in_new_tab: true,
-  },
-  {
-    id: 904,
-    day: "27",
-    month: "Nov",
-    category: "Seminar",
-    category_vi: "Hội thảo",
-    title: "Hiring Gen Z: what to know",
-    title_vi: "Tuyển dụng Gen Z: những điều cần biết",
-    organizer: "Diễn đàn Nhân sự Gia Định",
-    location: "Ho Chi Minh City",
-    location_vi: "Hồ Chí Minh",
-    description:
-      "Chia sẻ kinh nghiệm thu hút, tuyển dụng và gắn kết thế hệ nhân sự trẻ Gen Z tại doanh nghiệp.",
-    description_en:
-      "Insightful seminar on recruiting, onboarding, and engaging the Gen Z workforce.",
-    cta_url: "https://example.com/events/hiring-gen-z",
-    open_in_new_tab: true,
-  },
-];
-
 export default function MonthlyEventsSection({ lang = "VN" }) {
   const isVi = isVietnamese(lang);
   const copy = EDITORIAL_COPY[getLangCode(lang)];
-  const [events, setEvents] = useState(DEFAULT_EVENTS);
+  // null while loading. Only events from Super Admin → Homepage Events are shown; no sample events.
+  const [events, setEvents] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   useEffect(() => {
@@ -131,11 +58,10 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
     async function loadEvents() {
       try {
         const data = await fetchActiveHomepageEvents({ throwOnError: true });
-        if (mounted && Array.isArray(data)) {
-          setEvents(data);
-        }
+        if (mounted) setEvents(Array.isArray(data) ? data : []);
       } catch (err) {
-        console.warn("Failed to load monthly events, falling back to default sample events:", err);
+        console.warn("Failed to load monthly events:", err);
+        if (mounted) setEvents([]);
       }
     }
 
@@ -146,26 +72,16 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
   }, []);
 
   const parseDate = (event) => {
-    if (event.day && event.month) {
-      return {
-        day: Number(event.day),
-        month: isVi ? `Th${event.event_date ? new Date(event.event_date).getUTCMonth() + 1 : 11}` : event.month,
-        dateTime: event.event_date || undefined,
-      };
-    }
-    if (event.event_date) {
-      const d = new Date(event.event_date);
-      if (!Number.isNaN(d.getTime())) {
-        return {
-          day: d.getUTCDate(),
-          month: isVi
-            ? `Th${d.getUTCMonth() + 1}`
-            : d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
-          dateTime: event.event_date.slice(0, 10),
-        };
-      }
-    }
-    return { day: 12, month: isVi ? "Th11" : "Nov", dateTime: undefined };
+    const d = parseEventDate(event.event_date);
+    if (!d) return { day: "", month: "", dateTime: undefined };
+    const { day, monthIndex, year } = vnDateParts(d);
+    return {
+      day,
+      month: isVi
+        ? `Th${monthIndex + 1}`
+        : new Date(Date.UTC(year, monthIndex, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
+      dateTime: vnDateKey(d),
+    };
   };
 
   const getCategory = (event) => {
@@ -201,22 +117,12 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
     return loc ? `${host} · ${loc}` : host;
   };
 
-  const now = new Date();
-  const sampleDate = events[0]?.event_date ? new Date(events[0].event_date) : null;
-  const monthNum =
-    sampleDate && !Number.isNaN(sampleDate.getTime())
-      ? sampleDate.getUTCMonth() + 1
-      : events.length === 0
-        ? now.getUTCMonth() + 1
-        : 11;
-  const yearNum =
-    sampleDate && !Number.isNaN(sampleDate.getTime())
-      ? sampleDate.getUTCFullYear()
-      : events.length === 0
-        ? now.getUTCFullYear()
-        : 2026;
+  const visibleEvents = (events || []).filter((event) => !isPastEvent(event)).slice(0, 4);
 
-  const visibleEvents = events.slice(0, 4);
+  // Heading month: the first event shown, or the current month in Vietnam when there are none.
+  const heading = vnDateParts(parseEventDate(visibleEvents[0]?.event_date) || new Date());
+  const monthNum = heading.monthIndex + 1;
+  const yearNum = heading.year;
 
   return (
     <>
@@ -230,7 +136,7 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
             <p className="events__subtitle">{copy.eventsSubtitle}</p>
           </div>
 
-          {visibleEvents.length === 0 ? (
+          {events === null ? null : visibleEvents.length === 0 ? (
             <p className="events__empty">{copy.eventsEmpty}</p>
           ) : (
             <>
@@ -246,6 +152,11 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
                     : event.cta_label || event.cta_label_vi || copy.viewDetails;
                   const cleanCta = String(rawCta || copy.viewDetails).replace(/\s*[→↗]$/, "");
                   const ctaText = `${cleanCta} →`;
+                  // Photo uploaded in Super Admin, else the slot's built-in photo.
+                  const uploaded = cmsImageUrl(event.image_path);
+                  const photoAlt = uploaded
+                    ? (isVi ? event.image_alt_vi || event.image_alt : event.image_alt || event.image_alt_vi) || ""
+                    : "";
 
                   return (
                     <li
@@ -259,15 +170,25 @@ export default function MonthlyEventsSection({ lang = "VN" }) {
                         </time>
                         <span
                           className={`event__shape event__shape--${style.shape}`}
-                          aria-hidden="true"
+                          aria-hidden={photoAlt ? undefined : "true"}
                         >
-                          <img
-                            src={style.photo}
-                            alt=""
-                            width={style.width}
-                            height={style.height}
-                            style={{ objectPosition: style.position }}
-                          />
+                          {uploaded ? (
+                            <img
+                              src={uploaded}
+                              alt={photoAlt}
+                              loading="lazy"
+                              decoding="async"
+                              style={{ objectPosition: "50% 50%" }}
+                            />
+                          ) : (
+                            <img
+                              src={style.photo}
+                              alt=""
+                              width={style.width}
+                              height={style.height}
+                              style={{ objectPosition: style.position }}
+                            />
+                          )}
                         </span>
                       </div>
 

@@ -16,6 +16,8 @@
     "react": "^19",
     "react-dom": "^19",
     "react-international-phone": "^4.8.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "yup": "^1.7.1"
   },
   "devDependencies": {

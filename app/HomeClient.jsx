@@ -11,9 +11,12 @@ import EmployerSlider from "./_home/EmployerSlider";
 import { Advertisements, PlatformTools } from "./_home/CommercialSection";
 import MonthlyEventsSection from "./_home/MonthlyEventsSection";
 import EmployerPanel from "./_home/EmployerPanel";
+import HomeTopBar from "./_home/HomeTopBar";
 import { EDITORIAL_COPY, getLangCode, isVietnamese } from "../components/editorial/copy";
 import { EMPLOYER_URL } from "../lib/api/client";
 import { fetchPublicCompanies, fetchPublicJobs } from "../lib/api/publicApi";
+import { fetchActiveHomeBanner, fetchActiveTopbar, fetchEmployerPanel, fetchHomeGuides } from "../lib/api/cmsApi";
+import { offerGuideFallback } from "../components/guides/offerGuideFallback";
 import "./landing-editorial.css";
 
 function buildCompaniesAndSlides(jobsData, companiesData, isVi) {
@@ -97,6 +100,29 @@ export default function HomeClient() {
   const [jobs, setJobs] = useState([]);
   const [apiCompanies, setApiCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Super Admin → CMS content. Empty/null means "use the static copy".
+  const [topbarItems, setTopbarItems] = useState([]);
+  const [homeBanner, setHomeBanner] = useState(null);
+  // Guides chosen for the home page ([] = section hidden); the built-in offer guide if the API is unreachable.
+  const [homeGuides, setHomeGuides] = useState([]);
+  // "For employers" panel from Super Admin (null = built-in copy).
+  const [employerPanel, setEmployerPanel] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([fetchActiveTopbar(), fetchActiveHomeBanner(), fetchHomeGuides(), fetchEmployerPanel()]).then(
+      ([items, banner, guides, employer]) => {
+        if (!mounted) return;
+        setTopbarItems(items);
+        setHomeBanner(banner);
+        setHomeGuides(guides === undefined ? [offerGuideFallback()] : guides);
+        setEmployerPanel(employer);
+      }
+    );
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -146,19 +172,11 @@ export default function HomeClient() {
         {copy.skipToContent}
       </a>
 
-      <div className="landing-promo">
-        <a
-          className="landing-promo__link"
-          href={EMPLOYER_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span className="landing-promo__label">{copy.advertisement}</span>
-          <span className="landing-promo__action">
-            {copy.postJob} <span aria-hidden="true">→</span>
-          </span>
-        </a>
-      </div>
+      <HomeTopBar
+        items={topbarItems}
+        isVi={isVi}
+        fallback={{ href: EMPLOYER_URL, label: copy.advertisement, action: copy.postJob }}
+      />
 
       <div className="landing-nav">
         <Header
@@ -171,15 +189,15 @@ export default function HomeClient() {
       </div>
 
       <main id="main" className="public-content landing-content" tabIndex={-1}>
-        <HeroEditorial lang={lang} month={currentMonth} />
-        <LeadFeature lang={lang} />
+        <HeroEditorial lang={lang} month={currentMonth} banner={homeBanner} />
+        <LeadFeature lang={lang} guides={homeGuides} />
         <HiringStrip lang={lang} companies={companies} />
         <JobLedgerSection lang={lang} jobs={jobs} loading={loading} />
         <EmployerSlider lang={lang} slides={slides} />
         {/* <Advertisements lang={lang} /> */}
         {/* <PlatformTools lang={lang} /> */}
         <MonthlyEventsSection lang={lang} />
-        <EmployerPanel lang={lang} />
+        <EmployerPanel lang={lang} panel={employerPanel} />
       </main>
 
       <Footer lang={lang} setLang={setLang} app="seeker" editorial />

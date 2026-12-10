@@ -39,8 +39,8 @@ export default function Footer({ lang, setLang, app = "seeker", editorial = true
         {
           titleKey: "Legal",
           links: [
-            ["Privacy Policy", "/employers#privacy"],
-            ["Terms of Service", "/employers#terms"],
+            ["Privacy Policy", "/privacy-policy"],
+            ["Terms of Service", "/terms"],
             ["Data Protection", "/employers#data"],
             ["AI Transparency", "/employers#ai"],
           ],
@@ -79,8 +79,8 @@ export default function Footer({ lang, setLang, app = "seeker", editorial = true
           titleKey: "Support & Legal",
           links: [
             ["Help & Support", "/support"],
-            ["Privacy Policy", "/#privacy"],
-            ["Terms of Service", "/#terms"],
+            ["Privacy Policy", "/privacy-policy"],
+            ["Terms of Service", "/terms"],
             ["Cookie Policy", "/#cookies"],
           ],
         },
@@ -158,10 +158,10 @@ export default function Footer({ lang, setLang, app = "seeker", editorial = true
                 <Link href="/support">{t(lang, "Support")}</Link>
               </li>
               <li>
-                <Link href="/#privacy">{t(lang, "Privacy")}</Link>
+                <Link href="/privacy-policy">{t(lang, "Privacy")}</Link>
               </li>
               <li>
-                <Link href="/#terms">{t(lang, "Terms")}</Link>
+                <Link href="/terms">{t(lang, "Terms")}</Link>
               </li>
             </ul>
 

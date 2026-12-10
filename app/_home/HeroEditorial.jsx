@@ -13,8 +13,9 @@ import {
   isVietnamese,
 } from "../../components/editorial/copy";
 import { SearchIcon } from "../../components/editorial/EditorialIcons";
+import { cmsImageUrl, pickLang, pickLangList } from "../../lib/api/cmsApi";
 
-export default function HeroEditorial({ lang = "EN", month }) {
+export default function HeroEditorial({ lang = "EN", month, banner = null }) {
   const router = useRouter();
   const isVi = isVietnamese(lang);
   const copy = EDITORIAL_COPY[getLangCode(lang)];
@@ -57,6 +58,16 @@ export default function HeroEditorial({ lang = "EN", month }) {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(displayYear, displayMonth - 1, 1)));
 
+  // Super Admin → CMS → Home Banner. Each field falls back to the other language, then to the built-in copy.
+  const tagline = pickLang(banner, "tagline", isVi) || copy.tagline;
+  const heroTitle = pickLang(banner, "title", isVi) || copy.heroTitle;
+  const heroText = pickLang(banner, "text", isVi) || copy.heroText;
+  const heroFacts = pickLangList(banner, "facts", isVi) || copy.heroFacts;
+  const popularKeywords = pickLangList(banner, "popular_keywords", isVi) || copy.popularKeywords;
+  const bannerImage = cmsImageUrl(banner?.image_path);
+  const heroImage = bannerImage || "/images/hero-interview.webp";
+  const heroImageAlt = bannerImage ? pickLang(banner, "image_alt", isVi) || heroTitle : copy.heroImageAlt;
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const params = new URLSearchParams();
@@ -75,22 +86,24 @@ export default function HeroEditorial({ lang = "EN", month }) {
         <div className="container hero__inner">
           <div className="hero__copy">
             <p className="kicker hero__folio">
-              {copy.tagline} · {dateLabel}
+              {tagline} · {dateLabel}
             </p>
             <h1 id="hero-title" className="hero__title">
-              {copy.heroTitle}
+              {heroTitle}
             </h1>
-            <p className="hero__text">{copy.heroText}</p>
+            <p className="hero__text">{heroText}</p>
             <ul className="hero__facts">
-              {copy.heroFacts.map((fact) => (
-                <li key={fact}>{fact}</li>
+              {heroFacts.map((fact, i) => (
+                <li key={`${i}-${fact}`}>{fact}</li>
               ))}
             </ul>
           </div>
           <div className="hero__media">
             <img
-              src="/images/hero-interview.webp"
-              alt={copy.heroImageAlt}
+              key={heroImage}
+              className={bannerImage ? "hero__media-cms" : undefined}
+              src={heroImage}
+              alt={heroImageAlt}
               width={1536}
               height={1024}
             />
@@ -216,8 +229,8 @@ export default function HeroEditorial({ lang = "EN", month }) {
         <div className="hero__popular">
           <span className="hero__popular-label">{copy.popularSearches}</span>
           <ul>
-            {copy.popularKeywords.map((keyword) => (
-              <li key={keyword}>
+            {popularKeywords.map((keyword, i) => (
+              <li key={`${i}-${keyword}`}>
                 <Link href={`/jobs?q=${encodeURIComponent(keyword)}`}>{keyword}</Link>
               </li>
             ))}

@@ -1,6 +1,8 @@
 "use client";
 
 import Icon from "../../components/ds/Icon";
+import { VN_TIME_ZONE, parseEventDate } from "../../lib/eventDates";
+import { cmsImageUrl } from "../../lib/api/cmsApi";
 import { trackHomepageEventClick } from "../../lib/api/eventsApi";
 
 export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" }) {
@@ -21,15 +23,18 @@ export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" 
     ? event.location_vi || event.location || event.location_or_platform || ""
     : event.location || event.location_or_platform || "";
 
-  const eventDateStr = event.event_date
-    ? new Date(event.event_date).toLocaleDateString(isVi ? "vi-VN" : "en-US", {
+  const imageUrl = cmsImageUrl(event.image_path);
+  const imageAlt = isVi ? event.image_alt_vi || event.image_alt || "" : event.image_alt || event.image_alt_vi || "";
+  const eventDate = parseEventDate(event.event_date);
+  const eventDateStr = eventDate
+    ? eventDate.toLocaleDateString(isVi ? "vi-VN" : "en-US", {
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-        timeZone: "UTC",
+        timeZone: VN_TIME_ZONE,
       })
     : null;
 
@@ -52,6 +57,9 @@ export default function EventDetailsModal({ event, isOpen, onClose, lang = "VN" 
         role="dialog"
         aria-modal="true"
       >
+        {imageUrl && (
+          <img src={imageUrl} alt={imageAlt} className="block w-full h-44 object-cover" decoding="async" />
+        )}
         {/* Header background with event styling */}
         <div
           className="relative p-6 text-white overflow-hidden"
