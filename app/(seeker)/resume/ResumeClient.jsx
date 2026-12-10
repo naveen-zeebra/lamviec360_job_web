@@ -769,6 +769,15 @@ export default function ResumeClient() {
                         {String(confirmRemoveId) === String(resume.id) && (
                           <div className="mt-3.5 flex flex-col items-start gap-2.5 rounded-lg border border-red-200 bg-danger-bg p-3.5 text-sm text-danger-fg" role="alert">
                             <span>{t(lang, "Remove this résumé? Employers won't see it until you upload another.")}</span>
+                            {resume.usedCount > 0 && (
+                              <span className="text-xs">
+                                {tr(
+                                  lang,
+                                  "Các đơn ứng tuyển đã nộp vẫn giữ bản hồ sơ này, nhà tuyển dụng vẫn xem được.",
+                                  "Applications you already sent keep this résumé, so employers can still open it."
+                                )}
+                              </span>
+                            )}
                             <div className="flex gap-2">
                               <Button variant="danger" size="sm" onClick={() => onRemove(resume.id)}>
                                 {t(lang, "Remove résumé")}

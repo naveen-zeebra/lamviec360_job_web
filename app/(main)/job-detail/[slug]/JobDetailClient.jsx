@@ -21,7 +21,7 @@ import { FILTER_VI } from "../../../../lib/data";
 import {
   isSaved,
   toggleSavedJob,
-  hasAppliedToJob,
+  checkReapplicationEligibility,
   isLoggedIn,
   getAuth,
   getProfile,
@@ -96,6 +96,17 @@ function splitLines(raw) {
     .filter(Boolean);
 }
 
+
+/** "2027-03-01" -> "01/03/2027" (vi) or "1 Mar 2027" (en). */
+function formatEligibleDate(ymd, lang) {
+  if (!ymd) return "";
+  const d = new Date(`${ymd}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return ymd;
+  return lang === "vi"
+    ? d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function JobDetailClient() {
   const [lang, setLang] = useLang();
   const isVi = isVietnamese(lang);
@@ -105,6 +116,8 @@ export default function JobDetailClient() {
 
   const [saved, setSaved] = useState(false);
   const [applied, setApplied] = useState(false);
+  // OTH-FR-001: why Apply is unavailable (already_applied | withdrawn_locked | rejected_lockout)
+  const [applyBlock, setApplyBlock] = useState(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState(null);
   const [completeness, setCompleteness] = useState(100);
@@ -172,7 +185,9 @@ export default function JobDetailClient() {
       setCompleteness(prof ? computeCompleteness(prof) : 0);
       if (job?.id) {
         setSaved(isSaved(job.id));
-        setApplied(hasAppliedToJob(job.id));
+        const elig = checkReapplicationEligibility(job.id, job);
+        setApplied(!elig.canApply);
+        setApplyBlock(elig.canApply ? null : elig);
       }
     };
     syncStore();
@@ -396,6 +411,27 @@ export default function JobDetailClient() {
                       {isVi
                         ? "Tin này đã đóng hoặc đã quá hạn nộp hồ sơ."
                         : "This job has closed or its application deadline has passed."}
+                    </span>
+                  </div>
+                ) : applied && applyBlock?.reason === "withdrawn_locked" ? (
+                  <div className="notice">
+                    <Icon name="info" size={18} />
+                    <span>
+                      {isVi
+                        ? "Bạn đã rút hồ sơ ứng tuyển việc này. Nhà tuyển dụng không cho phép ứng tuyển lại."
+                        : "You withdrew your application for this job. The employer does not accept reapplications."}{" "}
+                      <Link className="text-link" href="/applications">
+                        {isVi ? "Xem hồ sơ đã nộp" : "See your applications"}
+                      </Link>
+                    </span>
+                  </div>
+                ) : applied && applyBlock?.reason === "rejected_lockout" ? (
+                  <div className="notice">
+                    <Icon name="info" size={18} />
+                    <span>
+                      {isVi
+                        ? `Hồ sơ trước của bạn chưa phù hợp. Bạn có thể ứng tuyển lại từ ngày ${formatEligibleDate(applyBlock.eligibleDate, "vi")}.`
+                        : `Your earlier application was not selected. You can apply again from ${formatEligibleDate(applyBlock.eligibleDate, "en")}.`}
                     </span>
                   </div>
                 ) : applied ? (
